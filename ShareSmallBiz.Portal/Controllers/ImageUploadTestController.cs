@@ -58,8 +58,8 @@ namespace ShareSmallBiz.Portal.Controllers
                 _logger.LogInformation("File successfully copied to memory stream. Size={StreamSize} bytes",
                     memoryStream.Length);
 
-                // Process image with ImageSharp
-                _logger.LogInformation("Starting ImageSharp processing");
+                // Process image
+                _logger.LogInformation("Starting image processing");
                 byte[] processedImageBytes = memoryStream.ToArray();
 
                 // Convert to base64 for display
