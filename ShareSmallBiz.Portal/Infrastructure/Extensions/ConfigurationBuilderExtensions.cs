@@ -5,10 +5,10 @@
         public static IConfigurationBuilder AddCustomConfiguration(this IConfigurationBuilder builder, IWebHostEnvironment env)
         {
             return builder
-                .AddEnvironmentVariables()
                 .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
                 .AddJsonFile($"appsettings.{env.EnvironmentName}.json", optional: true, reloadOnChange: true)
-                .AddUserSecrets<Program>();
+                .AddUserSecrets<Program>()
+                .AddEnvironmentVariables(); // Last, so server settings override appsettings.json
         }
     }
 }
