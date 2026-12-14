@@ -10,6 +10,24 @@ namespace ShareSmallBiz.Portal.Infrastructure.Extensions
 {
     public static class IdentityExtensions
     {
+        /// <summary>The sample secret that used to ship in appsettings.json; anyone could forge tokens with it.</summary>
+        internal const string PlaceholderJwtSecret = "YourSuperSecretKeyThatShouldBeAtLeast32CharactersLong!";
+
+        /// <summary>
+        /// Fails startup unless a real JWT signing secret is configured (user secrets locally,
+        /// environment variable <c>JwtSettings__Secret</c> on the server).
+        /// </summary>
+        internal static string ValidateJwtSecret(string? secret)
+        {
+            if (string.IsNullOrWhiteSpace(secret))
+                throw new InvalidOperationException("JwtSettings:Secret is not configured. Set it via user secrets or the JwtSettings__Secret environment variable.");
+            if (secret == PlaceholderJwtSecret)
+                throw new InvalidOperationException("JwtSettings:Secret is still the published placeholder value. Configure a unique secret.");
+            if (Encoding.UTF8.GetByteCount(secret) < 32)
+                throw new InvalidOperationException("JwtSettings:Secret must be at least 32 bytes for HMAC-SHA256.");
+            return secret;
+        }
+
         public static IServiceCollection AddIdentityServices(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddTransient<IEmailSender, SmtpEmailSender>();
@@ -31,10 +49,10 @@ namespace ShareSmallBiz.Portal.Infrastructure.Extensions
                     .SetApplicationName("ShareSmallBiz")
                     .PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 
-            var jwtSecret = configuration["JwtSettings:Secret"];
+            var jwtSecret = ValidateJwtSecret(configuration["JwtSettings:Secret"]);
             var issuer = configuration["JwtSettings:Issuer"];
             var audience = configuration["JwtSettings:Audience"];
-            var key = Encoding.ASCII.GetBytes(jwtSecret);
+            var key = Encoding.UTF8.GetBytes(jwtSecret);
 
             services.AddAuthentication(options => { })
                     .AddJwtBearer(options =>
