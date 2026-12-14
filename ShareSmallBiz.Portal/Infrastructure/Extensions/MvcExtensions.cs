@@ -1,4 +1,6 @@
 ﻿using Microsoft.AspNetCore.RateLimiting;
+using ShareSmallBiz.Portal.Infrastructure.Utilities;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.RateLimiting;
 
 namespace ShareSmallBiz.Portal.Infrastructure.Extensions;
@@ -12,6 +14,15 @@ public static class MvcExtensions
         });
 
         services.AddRazorPages();
+
+        // Strip private account fields from UserModel JSON unless the caller owns the record or is an Admin
+        services.AddOptions<JsonOptions>()
+            .Configure<IHttpContextAccessor>((options, httpContextAccessor) =>
+            {
+                options.JsonSerializerOptions.TypeInfoResolver =
+                    (options.JsonSerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
+                        .WithAddedModifier(UserPrivacyJsonModifier.Create(httpContextAccessor));
+            });
 
         return services;
     }
