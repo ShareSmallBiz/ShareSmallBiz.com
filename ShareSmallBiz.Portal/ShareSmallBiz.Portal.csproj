@@ -44,6 +44,8 @@
 		<PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.19.2" />
 		<PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.19.2" />
 		<PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.2" />
+		<!-- Pinned only for security fixes: WebSpark.HttpClientUtility brings in vulnerable OpenTelemetry 1.14.0. Remove once it no longer does. -->
+		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3" />
 		<PackageReference Include="Scalar.AspNetCore" Version="2.13.6" />
 		<PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
