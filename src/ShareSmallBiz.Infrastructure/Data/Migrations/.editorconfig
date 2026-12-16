@@ -1,3 +1,0 @@
-# EF Core migrations are generated code; keep analyzers (and warnings-as-errors) off them
-[*.cs]
-generated_code = true
