@@ -351,3 +351,6 @@ MigrationBackup/
 .ionide/
 /.idea/.idea.WebSpark/.idea
 /ShareSmallBiz.Portal/.vscode
+
+# DevSpark — personal overrides (never commit)
+.devspark.work/*/commands/
