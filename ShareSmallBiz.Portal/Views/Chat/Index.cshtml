@@ -265,7 +265,7 @@
             setChatAvailability('Connecting to chat service...', false, 'alert-info');
 
             connection = new signalR.HubConnectionBuilder()
-                .withUrl(configuredChatHubUrl)
+                .withUrl(configuredChatHubUrl, { withCredentials: false })
                 .withAutomaticReconnect()
                 .build();
 
