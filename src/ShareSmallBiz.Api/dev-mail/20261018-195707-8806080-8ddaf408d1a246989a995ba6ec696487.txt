@@ -1,0 +1,7 @@
+To: owner@corner-bakery.example
+Subject: Confirm your ShareSmallBiz account
+
+Hi Corner Bakery,
+
+Confirm your email address to finish creating your account:
+http://localhost:5173/confirm-email?userId=4d69ab64-3b17-4ba2-9c7f-ea84cace03e4&token=Q2ZESjhBMXNzczh2MGk5Rm1ramdaaTIzY1pkZEhFbjJPSGZUL0pNOTNaQVlZNUY0VnkzZnNFakpGZW1kNkM1TE1RbnZCQWhIRWpWQXo0NGEraG56M1lqTzViaWVBMGZkZk5NTnYySmhuYi9NdHlFTDIvMWE0QS9aSzVtSitNRXhPcWtNMVZxYWQ0ZWY2TUJncDU3VGFqMFphN1d5Uk1OS1ZSYlhQZFdQMWVITGdRYjVkQmFqbG9qZmxtc1VMQUZ3aU5DU2VkWXlCdWQ5OUxLTzdmK2RDczQ4UVlKcTZKQVpCb1dlQWlZWjRxZUs1SjRlL0hxVDQ1d0kxaWxvTkJtN2ltc1hHQT09

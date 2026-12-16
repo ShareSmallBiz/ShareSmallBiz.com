@@ -1,0 +1,9 @@
+To: smoke-a9fb5182dc93@example.test
+Subject: Reset your ShareSmallBiz password
+
+Hi Smoke Test,
+
+Use this link to choose a new password:
+http://localhost:5173/reset-password?email=smoke-a9fb5182dc93@example.test&token=Q2ZESjhBMXNzczh2MGk5Rm1ramdaaTIzY1pkVGJGTkpXcmgvcXlLL1NpYzd0NUNNVHF4ZUdtTko4NXhkdVNyWGVvZjN6MllKWnRKL0ZkZW5xOU45SmVkblYrREpFOWliZ2R4Wk9yN295UzFvM1lGRXR3K2M1Nk4vMnNhanZyQ0ZRd1dSNTN3bWtmdDhNbDZ3SXA3YlJRU2V5YllpbmNnSjZhUGtKSCtNTUZsMVpxdWZBekZLZ01udXlQRWh6YnBIQyszNFFFMUdCdnlrR2g2Qk9ESWpVVThXVklNcjcxZzFCT005QkswbGc2TEtURFVj
+
+If you did not ask for this, you can ignore this email.
