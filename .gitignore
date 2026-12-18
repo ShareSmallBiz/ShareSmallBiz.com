@@ -354,3 +354,6 @@ MigrationBackup/
 
 # DevSpark — personal overrides (never commit)
 .devspark.work/*/commands/
+
+# Local runtime data for the C:\NUGET workspace
+/.local/

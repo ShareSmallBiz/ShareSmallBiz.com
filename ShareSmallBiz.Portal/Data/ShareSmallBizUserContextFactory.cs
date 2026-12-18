@@ -7,7 +7,7 @@ public class ShareSmallBizUserContextFactory : IDesignTimeDbContextFactory<Share
     public ShareSmallBizUserContext CreateDbContext(string[] args)
     {
         var basePath = Directory.GetCurrentDirectory();
-        var connectionString = "Data Source=c:\\websites\\ShareSmallBiz\\ShareSmallBizUser.db";
+        var connectionString = "Data Source=C:\\NUGET\\ShareSmallBiz.com\\.local\\ShareSmallBizUser.db";
         var optionsBuilder = new DbContextOptionsBuilder<ShareSmallBizUserContext>();
         optionsBuilder.UseSqlite(connectionString);
         return new ShareSmallBizUserContext(optionsBuilder.Options);
