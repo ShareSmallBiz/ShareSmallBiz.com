@@ -95,6 +95,21 @@ public class ShareSmallBizUserManager(
     }
 
     /// <summary>
+    /// Gets the users an admin still has to review, newest first: email confirmed, no role yet, not locked.
+    /// </summary>
+    public async Task<List<ShareSmallBizUser>> GetUsersAwaitingApprovalAsync()
+    {
+        var users = await context.Users
+            .Where(u => u.EmailConfirmed && !context.UserRoles.Any(ur => ur.UserId == u.Id))
+            .OrderByDescending(u => u.LastModified)
+            .AsNoTracking()
+            .ToListAsync();
+
+        // SQLite cannot compare DateTimeOffset values, so lockout is checked in memory.
+        return users.Where(u => !(u.LockoutEnabled && u.LockoutEnd > DateTimeOffset.UtcNow)).ToList();
+    }
+
+    /// <summary>
     /// Checks if a user is in a specific role efficiently
     /// </summary>
     public async Task<bool> IsInRoleEfficientAsync(ShareSmallBizUser user, string roleName)

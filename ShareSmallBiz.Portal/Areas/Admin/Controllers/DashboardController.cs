@@ -29,6 +29,7 @@ public class DashboardController(
     {
         var totalUsers = await _userManager.Users.CountAsync();
         var verifiedUsers = await _userManager.Users.CountAsync(u => u.EmailConfirmed);
+        var awaitingApproval = (await _userManager.GetUsersAwaitingApprovalAsync()).Count;
         var businessRoleId = await _roleManager.Roles
             .Where(r => r.Name == "Business")
             .Select(r => r.Id)
@@ -71,6 +72,7 @@ public class DashboardController(
         {
             TotalUsers = totalUsers,
             VerifiedUsers = verifiedUsers,
+            AwaitingApproval = awaitingApproval,
             BusinessUsers = businessUsers,
             RecentRegistrations = monthlyCounts
         };
@@ -251,6 +253,7 @@ public class UserStatsViewModel
 {
     public int TotalUsers { get; set; }
     public int VerifiedUsers { get; set; }
+    public int AwaitingApproval { get; set; }
     public int BusinessUsers { get; set; }
     public Dictionary<string, int> RecentRegistrations { get; set; } = new();
 }

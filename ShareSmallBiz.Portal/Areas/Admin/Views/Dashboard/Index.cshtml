@@ -32,6 +32,10 @@
                 </div>
                 <div class="card-footer bg-light">
                     <a asp-action="UserStatistics" class="text-primary">View Details <i class="fas fa-arrow-right"></i></a>
+                    @if (Model.UserStats.AwaitingApproval > 0)
+                    {
+                        <a asp-controller="UserRoles" asp-action="Index" asp-route-view="pending" class="badge bg-warning text-dark ms-2">@Model.UserStats.AwaitingApproval waiting for approval</a>
+                    }
                 </div>
             </div>
         </div>

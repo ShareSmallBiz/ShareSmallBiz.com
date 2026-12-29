@@ -1,10 +1,20 @@
 ﻿@page
 @model                         ShareSmallBiz.Portal.Areas.Identity.Pages.Account.AccessDeniedModel
 @{
-    ViewData["Title"] = "Access denied";
+    var awaitingApproval = User.Identity?.IsAuthenticated == true && !User.IsInRole("User") && !User.IsInRole("Admin");
+    ViewData["Title"] = awaitingApproval ? "Your account is waiting for approval" : "Access denied";
 }
 
 <header>
-    <h1 class="text-danger">@ViewData["Title"]</h1>
-    <p class="text-danger">You do not have access to this resource.</p>
+    @if (awaitingApproval)
+    {
+        <h1>@ViewData["Title"]</h1>
+        <p>We review new accounts before they can post. You can still sign in and update your profile.</p>
+        <p>If you've already been approved, sign out and back in to start posting.</p>
+    }
+    else
+    {
+        <h1 class="text-danger">@ViewData["Title"]</h1>
+        <p class="text-danger">You do not have access to this resource.</p>
+    }
 </header>

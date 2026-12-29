@@ -9,6 +9,10 @@
       "url": "/admin/UserRoles"
     },
     {
+      "text": "Approve Users",
+      "url": "/admin/UserRoles?view=pending"
+    },
+    {
       "text": "Media Library",
       "url": "/Media/Library"
     },

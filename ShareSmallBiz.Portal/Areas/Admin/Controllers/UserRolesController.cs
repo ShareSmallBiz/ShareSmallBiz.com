@@ -16,6 +16,42 @@ public class UserRolesController(
     ILogger<UserRolesController> _logger) :
     AdminBaseController(_context, _userManager, _roleManager)
 {
+    private const string PendingView = "pending";
+
+    /// <summary>Returns to the approval queue when the action started there, otherwise to the full list.</summary>
+    private IActionResult RedirectToList(string? view) =>
+        RedirectToAction("Index", view == PendingView ? new { view } : null);
+
+    /// <summary>Gives a member the User role, which lets them post.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(string userId, string? view = null)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+            return NotFound();
+
+        if (!user.EmailConfirmed)
+        {
+            TempData["ErrorMessage"] = $"{user.UserName} has not confirmed their email yet.";
+            return RedirectToList(view);
+        }
+
+        if (!await _userManager.IsInRoleAsync(user, "User"))
+        {
+            var result = await _userManager.AddToRoleAsync(user, "User");
+            if (!result.Succeeded)
+            {
+                TempData["ErrorMessage"] = "Could not approve user. " + string.Join(", ", result.Errors.Select(e => e.Description));
+                return RedirectToList(view);
+            }
+        }
+
+        _logger.LogInformation("Admin {Admin} approved user {UserId}", User.Identity?.Name, user.Id);
+        TempData["SuccessMessage"] = $"{user.UserName} can now post. They need to sign out and back in.";
+        return RedirectToList(view);
+    }
+
     private async Task<List<string>> GetUserRoles(ShareSmallBizUser user) =>
         new List<string>(await _userManager.GetRolesAsync(user));
 
@@ -40,7 +76,7 @@ public class UserRolesController(
     }
 
     [HttpPost]
-    public async Task<IActionResult> Delete(string userId)
+    public async Task<IActionResult> Delete(string userId, string? view = null)
     {
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
@@ -50,7 +86,7 @@ public class UserRolesController(
         if (result.Succeeded)
         {
             TempData["SuccessMessage"] = "User deleted successfully.";
-            return RedirectToAction("Index");
+            return RedirectToList(view);
         }
 
         TempData["ErrorMessage"] = "Could not delete user. " + string.Join(", ", result.Errors.Select(e => e.Description));
@@ -239,11 +275,21 @@ public class UserRolesController(
 
     [HttpGet]
     [Route("Admin/UserRoles")]
-    public async Task<IActionResult> Index(string emailConfirmed = "true", string role = "")
+    public async Task<IActionResult> Index(string emailConfirmed = "true", string role = "", string? view = null)
     {
-        var users = await _userManager.Users
-            .OrderByDescending(u => u.LastModified)
-            .ToListAsync();
+        var awaitingApproval = await _userManager.GetUsersAwaitingApprovalAsync();
+        var isPending = view == PendingView;
+        if (isPending)
+        {
+            emailConfirmed = "true";
+            role = "";
+        }
+
+        var users = isPending
+            ? awaitingApproval
+            : await _userManager.Users
+                .OrderByDescending(u => u.LastModified)
+                .ToListAsync();
 
         // Fetch login history data efficiently
         var loginHistories = await _context.LoginHistories
@@ -261,6 +307,9 @@ public class UserRolesController(
         foreach (var user in users)
         {
             var userModel = await CreateUserModelAsync(user);
+
+            // UserModel shows a missing date as "now", which would put old accounts at the top.
+            userModel.LastModified = user.LastModified;
 
             // Populate login history data if available
             if (loginHistories.TryGetValue(user.Id, out var history))
@@ -299,6 +348,9 @@ public class UserRolesController(
         ViewBag.CurrentEmailConfirmed = emailConfirmed;
         ViewBag.CurrentRole = role;
 
+        ViewBag.IsPending = isPending;
+        ViewBag.AwaitingApproval = awaitingApproval.Count;
+
         // Add dashboard summary stats for users
         ViewBag.TotalUsers = await _userManager.Users.CountAsync();
         ViewBag.VerifiedUsers = await _userManager.Users.CountAsync(u => u.EmailConfirmed);
@@ -308,7 +360,7 @@ public class UserRolesController(
     }
 
     [HttpPost]
-    public async Task<IActionResult> LockUnlock(string userId)
+    public async Task<IActionResult> LockUnlock(string userId, string? view = null)
     {
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
@@ -323,7 +375,7 @@ public class UserRolesController(
             ? "User locked successfully."
             : "User unlocked successfully.";
 
-        return RedirectToAction("Index");
+        return RedirectToList(view);
     }
 
     [HttpGet]

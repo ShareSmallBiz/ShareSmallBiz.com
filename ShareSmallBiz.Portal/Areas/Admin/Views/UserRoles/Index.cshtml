@@ -2,6 +2,9 @@
 @model List<UserModel>
 @{
     ViewData["Title"] = "User Management";
+    bool isPending = ViewBag.IsPending;
+    int awaitingApproval = ViewBag.AwaitingApproval;
+    var listView = isPending ? "pending" : null;
 }
 
 <div class="container-fluid py-4">
@@ -12,6 +15,26 @@
         </a>
     </div>
 
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link @(isPending ? "" : "active")" asp-action="Index">All users</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(isPending ? "active" : "")" asp-action="Index" asp-route-view="pending">
+                Waiting for approval <span class="badge bg-warning text-dark">@awaitingApproval</span>
+            </a>
+        </li>
+    </ul>
+
+    @if (isPending)
+    {
+        <p>
+            These people confirmed their email but have no role, so they can't post.
+            <strong>Approve</strong> gives them the User role. For spam, lock or delete the account to remove it from this list.
+        </p>
+    }
+    else
+    {
     <!-- Stats Cards -->
     <div class="row mb-4">
         <div class="col-xl-4 col-md-6 mb-4">
@@ -112,6 +135,8 @@
         </div>
     </div>
 
+    }
+
     <!-- Action Buttons -->
     <div class="mb-4">
         <a asp-action="CreateBusinessUser" class="btn btn-success">
@@ -169,6 +194,17 @@
                                         <div>
                                             <div class="font-weight-bold">@user.DisplayName</div>
                                             <div class="small text-muted">@user.UserName</div>
+                                            @if (isPending)
+                                            {
+                                                @if (!string.IsNullOrWhiteSpace(user.WebsiteUrl))
+                                                {
+                                                    <div class="small text-break">Website: @user.WebsiteUrl</div>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(user.Bio))
+                                                {
+                                                    <div class="small text-break">@user.Bio</div>
+                                                }
+                                            }
                                         </div>
                                     </div>
                                 </td>
@@ -193,14 +229,22 @@
                                         <span class="badge bg-danger text-white">Locked</span>
                                     }
                                 </td>
-                                <td title="@user.LastModified.ToString("yyyy-MM-dd HH:mm:ss")">
-                                    @user.LastModified.ToString("MMM dd, yyyy")
+                                <td data-order="@user.LastModified.ToString("s")" title="@user.LastModified.ToString("yyyy-MM-dd HH:mm:ss")">
+                                    @(user.LastModified == default ? "Unknown" : user.LastModified.ToString("MMM dd, yyyy"))
                                 </td>
-                                <td title="@(user.LastLogin?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")">
+                                <td data-order="@(user.LastLogin?.ToString("s") ?? "0001-01-01T00:00:00")" title="@(user.LastLogin?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")">
                                     @(user.LastLogin?.ToString("MMM dd, yyyy") ?? "Never")
                                 </td>
                                 <td>@user.LoginCount</td>
                                 <td>
+                                    @if (user.IsEmailConfirmed && !user.IsLockedOut && !user.Roles.Any())
+                                    {
+                                        <form asp-action="Approve" method="post" class="d-inline">
+                                            <input type="hidden" name="userId" value="@user.Id">
+                                            <input type="hidden" name="view" value="@listView">
+                                            <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                        </form>
+                                    }
                                     <div class="btn-group">
                                         <a asp-action="Edit" asp-route-userId="@user.Id" class="btn btn-sm btn-primary">
                                             <i class="fas fa-edit"></i>
@@ -220,9 +264,11 @@
                                         </button>
                                     </div>
                                     <form id="lock-@user.Id" asp-action="LockUnlock" method="post" style="display:none">
+                                        <input type="hidden" name="view" value="@listView">
                                         <input type="hidden" name="userId" value="@user.Id">
                                     </form>
                                     <form id="delete-@user.Id" asp-action="Delete" method="post" style="display:none">
+                                        <input type="hidden" name="view" value="@listView">
                                         <input type="hidden" name="userId" value="@user.Id">
                                     </form>
                                 </td>
