@@ -1,0 +1,13 @@
+@using ShareSmallBiz.Portal.Controllers
+@model DocumentStart
+<header class="paper-header">
+    @if (Model.Logo != null)
+    {
+        <img src="@Model.Logo" alt="" class="paper-logo" onerror="this.remove()">
+    }
+    <div>
+        <div class="paper-name" data-out="name"></div>
+        <div data-out="address"></div>
+        <div class="paper-contact"><span data-out="phone"></span><span data-out="email"></span><span data-out="website"></span></div>
+    </div>
+</header>

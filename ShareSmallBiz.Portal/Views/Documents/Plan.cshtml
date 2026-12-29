@@ -1,0 +1,64 @@
+@using ShareSmallBiz.Portal.Controllers
+@model DocumentStart
+@{
+    ViewData["Title"] = "Business plan";
+    // The box, the question that helps fill it, its heading in the plan
+    (string Id, string Heading, string Question)[] sections =
+    [
+        ("offer", "What we do", "What do you sell, and what problem does it solve?"),
+        ("customers", "Our customers", "Who buys it, and where are they?"),
+        ("competition", "Competition", "Who else do they buy from? Why would they choose you?"),
+        ("marketing", "Finding customers", "How will people hear about you?"),
+        ("team", "Running the business", "Who does the work? What equipment, space or licenses do you need?"),
+        ("goals", "Goals for the first year", "What do you want to have done in 3, 6 and 12 months?"),
+        ("summary", "Summary", "Two or three sentences that sum up the plan. Do this last, or let AI write it."),
+    ];
+}
+<div class="no-print">
+    <a href="/Documents">All documents</a>
+    <h1>Business plan</h1>
+    <p>Answer what you can. Short notes are fine, and empty parts are left out.</p>
+</div>
+<div class="row g-4" data-document="plan">
+    <form class="col-lg-5 no-print" autocomplete="off">
+        @foreach (var part in sections)
+        {
+            <div class="mb-3">
+                <label class="form-label mb-0 fw-bold" for="@part.Id">@part.Heading</label>
+                <div class="form-text mt-0 mb-1" id="@(part.Id)Help">@part.Question</div>
+                <textarea class="form-control" id="@part.Id" data-field data-ai="@part.Heading. @part.Question" rows="3" maxlength="1500" aria-describedby="@(part.Id)Help"></textarea>
+            </div>
+        }
+        <partial name="_Ai" model='"Turn my notes into a plan"' />
+        <fieldset class="mb-4">
+            <legend class="h5">Your numbers (optional)</legend>
+            <p class="form-text">Your best guesses, in dollars. These stay on this page and are never sent to the AI.</p>
+            <div class="row g-3">
+                <div class="col-sm-6"><label class="form-label" for="startup">Cost to get started</label><input class="form-control" id="startup" data-field inputmode="decimal" maxlength="14"></div>
+                <div class="col-sm-6"><label class="form-label" for="sales">Sales in a normal month</label><input class="form-control" id="sales" data-field inputmode="decimal" maxlength="14"></div>
+                <div class="col-sm-6"><label class="form-label" for="direct">Materials and labor in that month</label><input class="form-control" id="direct" data-field inputmode="decimal" maxlength="14"></div>
+                <div class="col-sm-6"><label class="form-label" for="fixed">Rent, insurance and other fixed costs</label><input class="form-control" id="fixed" data-field inputmode="decimal" maxlength="14"></div>
+            </div>
+        </fieldset>
+        <partial name="_BusinessFields" model="Model" />
+        <partial name="_Actions" />
+    </form>
+    <div class="col-lg-7 paper-side" tabindex="0" role="region" aria-label="Preview">
+        <article class="paper">
+            <partial name="_PaperHeader" model="Model" />
+            <h2 class="paper-title">Business plan</h2>
+            <p id="planDate"></p>
+            @foreach (var part in sections.OrderByDescending(s => s.Id == "summary"))
+            {
+                <section data-when="@part.Id"><h3>@part.Heading</h3><p class="pre-line" data-out="@part.Id"></p></section>
+            }
+            <section id="money" class="d-none">
+                <h3>The numbers</h3>
+                <table class="paper-table"><tbody id="moneyRows"></tbody></table>
+                <p class="small">These are estimates. They leave out taxes, loan payments and the owner's pay unless you included them.</p>
+            </section>
+            <partial name="_PaperFooter" model="Model" />
+        </article>
+    </div>
+</div>
+@section Scripts { <partial name="_Scripts" model="Model" /> }

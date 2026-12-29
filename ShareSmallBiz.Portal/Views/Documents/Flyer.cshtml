@@ -1,0 +1,58 @@
+@using ShareSmallBiz.Portal.Controllers
+@model DocumentStart
+@{
+    ViewData["Title"] = "Flyer";
+}
+<div class="no-print">
+    <a href="/Documents">All documents</a>
+    <h1>Flyer</h1>
+</div>
+<div class="row g-4" data-document="flyer">
+    <form class="col-lg-5 no-print" autocomplete="off">
+        <fieldset class="mb-3">
+            <legend class="h5">What it says</legend>
+            <label class="form-label" for="idea">What are you promoting?</label>
+            <textarea class="form-control mb-3" id="idea" data-field data-ai-input="What the flyer promotes" rows="3" maxlength="800" placeholder="Drain cleaning special in January for homes in Wichita. Free camera check with every cleaning."></textarea>
+            <label class="form-label" for="headline">Headline</label>
+            <input class="form-control mb-3" id="headline" data-field data-ai="A headline of 3 to 7 words" maxlength="70">
+            <label class="form-label" for="tagline">Line under it</label>
+            <input class="form-control mb-3" id="tagline" data-field data-ai="One short sentence that says what the offer is and who it is for" maxlength="140">
+            <label class="form-label" for="points">Main points, one on each line</label>
+            <textarea class="form-control mb-3" id="points" data-field data-ai="3 to 5 short points, each on its own line, at most 10 words each" rows="5" maxlength="500"></textarea>
+            <label class="form-label" for="action">What to do next</label>
+            <input class="form-control" id="action" data-field data-ai="What the reader should do next, in at most 8 words, without a phone number" maxlength="80" placeholder="Call today to book">
+        </fieldset>
+        <partial name="_Ai" model='"Write it for me"' />
+        <fieldset class="mb-4">
+            <legend class="h5">How it looks</legend>
+            <label class="form-label" for="picture">Picture (optional)</label>
+            <input class="form-control mb-1" id="picture" type="file" accept="image/*">
+            <p class="form-text">Stays on your device. Only use pictures you have the right to use.</p>
+            <label class="form-label" for="color">Color</label>
+            <select class="form-select mb-3" id="color">
+                <option value="#1b4a5e">Teal</option><option value="#1f3a93">Blue</option><option value="#1e6b3a">Green</option>
+                <option value="#a32020">Red</option><option value="#5b2a86">Purple</option><option value="#222222">Black</option>
+            </select>
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="showCode" checked><label class="form-check-label" for="showCode">Show a code people can scan to open my profile</label></div>
+        </fieldset>
+        <partial name="_BusinessFields" model="Model" />
+        <partial name="_Actions" />
+    </form>
+    <div class="col-lg-7 paper-side" tabindex="0" role="region" aria-label="Preview">
+        <article class="paper flyer" id="flyer">
+            <div class="flyer-band">
+                <h2 data-out="headline" data-empty="Your headline"></h2>
+                <p data-out="tagline"></p>
+            </div>
+            <img id="flyerPicture" class="flyer-picture d-none" alt="">
+            <ul class="flyer-points" data-list="points"></ul>
+            <p class="flyer-action" data-out="action"></p>
+            <div class="flyer-foot">
+                <partial name="_PaperHeader" model="Model" />
+                <figure id="code"><img src="@Model.ProfileQrCode" alt="Code that opens @Model.ProfileAddress"><figcaption>Scan to see our profile</figcaption></figure>
+            </div>
+            <partial name="_PaperFooter" model="Model" />
+        </article>
+    </div>
+</div>
+@section Scripts { <partial name="_Scripts" model="Model" /> }

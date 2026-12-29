@@ -2,6 +2,7 @@
   "menuItems": [
     { "text": "Businesses", "url": "/profiles", "role": "anonymous" },
     { "text": "Discussions", "url": "/discussions", "role": "anonymous" },
-    { "text": "AI chat", "url": "/chat", "role": "anonymous" }
+    { "text": "AI chat", "url": "/chat", "role": "anonymous" },
+    { "text": "Documents", "url": "/documents", "role": "anonymous" }
   ]
 }

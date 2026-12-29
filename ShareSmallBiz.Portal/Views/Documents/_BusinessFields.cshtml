@@ -1,0 +1,12 @@
+@using ShareSmallBiz.Portal.Controllers
+@model DocumentStart
+<fieldset class="mb-4">
+    <legend class="h5">Your business</legend>
+    <div class="row g-3">
+        <div class="col-12"><label class="form-label" for="name">Business name</label><input class="form-control" id="name" data-field maxlength="80" value="@Model.Name"></div>
+        <div class="col-sm-6"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" data-field maxlength="40" type="tel" value="@Model.Phone"></div>
+        <div class="col-sm-6"><label class="form-label" for="email">Email</label><input class="form-control" id="email" data-field maxlength="80" type="email"></div>
+        <div class="col-sm-6"><label class="form-label" for="website">Website</label><input class="form-control" id="website" data-field maxlength="80" value="@Model.Website"></div>
+        <div class="col-sm-6"><label class="form-label" for="address">Address or city</label><input class="form-control" id="address" data-field maxlength="120" value="@Model.City"></div>
+    </div>
+</fieldset>

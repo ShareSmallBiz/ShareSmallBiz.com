@@ -39,7 +39,7 @@ public static class SitemapExtensions
             var urlElements = new List<XElement>();
 
             // The pages anyone can open. Most other routes need sign-in or are not pages.
-            urlElements.AddRange(new[] { "profiles", "discussions" }.Select(page => new XElement("url",
+            urlElements.AddRange(new[] { "profiles", "discussions", "documents" }.Select(page => new XElement("url",
                 new XElement("loc", $"{baseUrl}/{page}"),
                 new XElement("changefreq", "daily"),
                 new XElement("priority", "0.8"))));

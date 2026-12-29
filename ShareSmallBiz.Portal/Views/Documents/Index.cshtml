@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "Free quote, flyer and business plan maker";
+    ViewData["Description"] = "Make a quote, invoice, flyer or simple business plan with your logo and contact details, then print it or save it as a PDF.";
+    var canUse = User.IsInRole("User") || User.IsInRole("Admin");
+}
+
+<h1>Make a document</h1>
+<p class="lead">Fill in a few boxes, then print it or save it as a PDF. Your logo and contact details are filled in for you.</p>
+
+<div class="card-grid mb-4">
+    <article class="tile">
+        <h2 class="tile-title"><a class="stretched-link" href="/Documents/Quote"><i class="bi bi-receipt me-2" aria-hidden="true"></i>Quote or invoice</a></h2>
+        <p class="mb-0">List the work and the prices. The page adds it up, with tax.</p>
+    </article>
+    <article class="tile">
+        <h2 class="tile-title"><a class="stretched-link" href="/Documents/Flyer"><i class="bi bi-megaphone me-2" aria-hidden="true"></i>Flyer</a></h2>
+        <p class="mb-0">One page for a counter, a door or a notice board, with a code people can scan to open your profile.</p>
+    </article>
+    <article class="tile">
+        <h2 class="tile-title"><a class="stretched-link" href="/Documents/Plan"><i class="bi bi-journal-text me-2" aria-hidden="true"></i>Business plan</a></h2>
+        <p class="mb-0">A short plan with your goals and first-year numbers. A good start before you talk to a bank or a partner.</p>
+    </article>
+</div>
+
+@if (User.Identity?.IsAuthenticated != true)
+{
+    <p><a class="btn btn-cta" href="/Identity/Account/Register">Join free</a> <span class="ms-2">or <a href="/Identity/Account/Login?ReturnUrl=%2FDocuments">sign in</a> to use them.</span></p>
+}
+else if (!canUse)
+{
+    <p class="alert alert-info">You can use these once we've approved your account. We'll email you.</p>
+}
+<p class="text-muted">We don't save your documents. Save a PDF of anything you want to keep.</p>
