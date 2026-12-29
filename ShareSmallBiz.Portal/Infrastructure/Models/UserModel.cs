@@ -248,6 +248,9 @@ public class UserModel
     /// <summary>The earliest sign of an account without a sign-up date; it was created on or before this day.</summary>
     [JsonIgnore]
     public DateTime? KnownSince { get; set; }
+    /// <summary>Reasons this may be a spam sign-up, shown to admins.</summary>
+    [JsonIgnore]
+    public List<string> SpamHints { get; set; } = [];
     /// <summary>True when only the member and admins may see the profile: not approved yet, or locked by an admin.</summary>
     [JsonIgnore]
     public bool IsHidden { get; set; }

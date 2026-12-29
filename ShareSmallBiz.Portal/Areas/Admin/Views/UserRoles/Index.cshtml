@@ -40,7 +40,8 @@
     {
         <p>
             These people confirmed their email but don't have the User role, so they can't post.
-            <strong>Approve</strong> gives them the User role. For spam, lock or delete the account to remove it from this list.
+            <strong>Approve</strong> gives them the User role and emails them the news. For spam, lock or delete the account to remove it from this list.
+            Yellow labels are hints, not proof, so check before you delete.
         </p>
     }
     else if (isUnconfirmed)
@@ -234,6 +235,10 @@
                                             <div class="small text-muted">@user.UserName</div>
                                             @if (isPending)
                                             {
+                                                @foreach (var hint in user.SpamHints)
+                                                {
+                                                    <span class="badge bg-warning text-dark text-wrap text-start">@hint</span>
+                                                }
                                                 @if (!string.IsNullOrWhiteSpace(user.WebsiteUrl))
                                                 {
                                                     <div class="small text-break">Website: @user.WebsiteUrl</div>

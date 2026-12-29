@@ -58,6 +58,12 @@ builder.Services.AddOpenApiDocumentation();
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices();
 
+// Not on a developer's machine, where the database may be a copy with real addresses.
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.AddHostedService<ShareSmallBiz.Portal.Infrastructure.Services.ApprovalNoteWorker>();
+}
+
 // ========================
 // MVC, Razor Pages, SignalR
 // ========================

@@ -16,6 +16,7 @@ namespace ShareSmallBiz.Portal.Infrastructure.Extensions
             services.AddScoped<DiscussionProvider, DiscussionProvider>();
             services.AddScoped<UserProvider, UserProvider>();
             services.AddScoped<UserCleanupService>();
+            services.AddScoped<ApprovalEmailService>();
             services.AddHttpClient<TurnstileService>(client => client.Timeout = TimeSpan.FromSeconds(10));
             services.AddScoped<CommentProvider, CommentProvider>();
             services.AddScoped<KeywordProvider, KeywordProvider>();

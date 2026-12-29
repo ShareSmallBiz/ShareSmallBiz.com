@@ -13,6 +13,7 @@ public class UserRolesController(
     ShareSmallBizUserManager _userManager,
     RoleManager<IdentityRole> _roleManager,
     UserCleanupService _cleanup,
+    ApprovalEmailService _approvalEmail,
     IWebHostEnvironment _webHostEnvironment,
     ILogger<UserRolesController> _logger) :
     AdminBaseController(_context, _userManager, _roleManager)
@@ -33,6 +34,7 @@ public class UserRolesController(
         if (user == null)
             return NotFound();
 
+        var wasMember = await _userManager.IsInRoleAsync(user, "User");
         var result = await _userManager.ApproveAsync(user);
         if (!result.Succeeded)
         {
@@ -42,6 +44,8 @@ public class UserRolesController(
 
         _logger.LogInformation("Admin {Admin} approved user {UserId}", User.Identity?.Name, user.Id);
         TempData["SuccessMessage"] = $"{user.UserName} can now post. They need to sign out and back in.";
+        if (!wasMember)
+            await EmailApprovedAsync([user]);
         return RedirectToList(view);
     }
 
@@ -73,6 +77,7 @@ public class UserRolesController(
 
         var done = 0;
         var skipped = new List<string>();
+        var approved = new List<ShareSmallBizUser>();
         foreach (var id in ids)
         {
             var user = await _userManager.FindByIdAsync(id);
@@ -83,12 +88,17 @@ public class UserRolesController(
             var allowed = operation == "lock"
                 ? !await _userManager.IsInRoleAsync(user, "Admin")
                 : !await _userManager.IsLockedOutAsync(user);
+            var wasMember = await _userManager.IsInRoleAsync(user, "User");
             var result = !allowed ? null
                 : operation == "lock" ? await _userManager.BlockAsync(user)
                 : await _userManager.ApproveAsync(user);
 
             if (result?.Succeeded == true)
+            {
                 done++;
+                if (operation == "approve" && !wasMember)
+                    approved.Add(user);
+            }
             else
                 skipped.Add(user.UserName ?? user.Id);
         }
@@ -102,7 +112,25 @@ public class UserRolesController(
             var reason = operation == "lock" ? "admins can't be locked here" : "locked, or email not confirmed";
             TempData["ErrorMessage"] = $"Skipped {skipped.Count} ({reason}): {string.Join(", ", skipped.Take(10))}{(skipped.Count > 10 ? " and more" : "")}";
         }
+        await EmailApprovedAsync(approved);
         return RedirectToList(view);
+    }
+
+    /// <summary>Tells newly approved members they can post, and shows the admin who could not be emailed.</summary>
+    private async Task EmailApprovedAsync(List<ShareSmallBizUser> approved)
+    {
+        // After one failure the mail server is probably down, so don't wait for it again for everyone else.
+        var sent = 0;
+        while (sent < approved.Count && await _approvalEmail.SendApprovedAsync(approved[sent]))
+            sent++;
+
+        if (sent > 0)
+            TempData["SuccessMessage"] += sent == 1 ? " We emailed 1 person to tell them." : $" We emailed {sent} people to tell them.";
+        if (sent < approved.Count)
+        {
+            var names = string.Join(", ", approved.Skip(sent).Select(u => u.UserName));
+            TempData["ErrorMessage"] = $"{TempData["ErrorMessage"]} Approved, but the email telling them may not have been sent: {names}.".Trim();
+        }
     }
 
     /// <summary>Deletes the accounts shown on the confirmation page. Ones that are no longer unused stay.</summary>
@@ -410,6 +438,8 @@ public class UserRolesController(
             var userModel = await CreateUserModelAsync(user);
 
             userModel.KnownSince = GetKnownSince(user, firstLogins);
+            if (isPending)
+                userModel.SpamHints = SpamHints.For(user);
 
             // Populate login history data if available
             if (loginHistories.TryGetValue(user.Id, out var history))
@@ -528,6 +558,11 @@ public class UserRolesController(
         }
 
         TempData["SuccessMessage"] = "User roles updated successfully.";
+        if (!roles.Contains("User") && await _userManager.IsInRoleAsync(user, "User")
+            && user.EmailConfirmed && !await _userManager.IsLockedOutAsync(user))
+        {
+            await EmailApprovedAsync([user]);
+        }
         return RedirectToAction("Edit", new { userId });
     }
 
