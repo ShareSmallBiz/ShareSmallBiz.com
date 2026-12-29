@@ -8,13 +8,11 @@ public class ProfilesApiController(
     UserProvider userProvider,
     ILogger<ProfilesApiController> logger) : ApiControllerBase
 {
-    /// <summary>Finds a profile. One that is waiting for approval or locked looks missing to everyone but its owner and admins.</summary>
+    /// <summary>Finds a profile. One the caller may not open looks missing.</summary>
     private async Task<UserModel?> FindVisibleAsync(string slug)
     {
         var user = await userProvider.GetUserByUsernameAsync(slug);
-        return user is { IsHidden: true } && !User.IsInRole("Admin") && User.FindFirstValue(ClaimTypes.NameIdentifier) != user.Id
-            ? null
-            : user;
+        return user != null && await userProvider.CanViewAsync(user, User) ? user : null;
     }
 
     /// <summary>GET /api/profiles — list all public profiles</summary>
@@ -22,7 +20,7 @@ public class ProfilesApiController(
     [AllowAnonymous]
     public async Task<IActionResult> GetAll()
     {
-        var users = await userProvider.GetAllPublicUsersAsync();
+        var users = await userProvider.FilterVisibleAsync(await userProvider.GetAllPublicUsersAsync(), User);
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         // Populate follower/following counts and follow status
@@ -91,7 +89,7 @@ public class ProfilesApiController(
         if (user is null) return NotFound();
 
         var followers = await userProvider.GetFollowersAsync(user.Id);
-        return Ok(followers);
+        return Ok(await userProvider.FilterVisibleAsync(followers, User));
     }
 
     /// <summary>GET /api/profiles/{slug}/following</summary>
@@ -103,7 +101,7 @@ public class ProfilesApiController(
         if (user is null) return NotFound();
 
         var following = await userProvider.GetFollowingAsync(user.Id);
-        return Ok(following);
+        return Ok(await userProvider.FilterVisibleAsync(following, User));
     }
 
     /// <summary>POST /api/profiles/{slug}/follow — follow a user (auth required)</summary>

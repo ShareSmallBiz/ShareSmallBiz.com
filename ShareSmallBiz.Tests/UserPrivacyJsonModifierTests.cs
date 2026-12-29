@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using ShareSmallBiz.Portal.Data.Enums;
 using ShareSmallBiz.Portal.Infrastructure.Extensions;
 using ShareSmallBiz.Portal.Infrastructure.Models;
 using ShareSmallBiz.Portal.Infrastructure.Utilities;
@@ -49,6 +50,37 @@ public class UserPrivacyJsonModifierTests
 
     private static JsonElement Serialize<T>(T value, ClaimsPrincipal? principal) =>
         JsonDocument.Parse(JsonSerializer.Serialize(value, CreateOptions(principal))).RootElement;
+
+    [TestMethod]
+    [DataRow(ProfileVisibility.Public, true, true)]
+    [DataRow(ProfileVisibility.Authenticated, false, true)]
+    [DataRow(ProfileVisibility.Connections, false, false)]
+    [DataRow(ProfileVisibility.Private, false, false)]
+    public void ProfileDetails_FollowTheVisibilitySetting(ProfileVisibility visibility, bool signedOut, bool member)
+    {
+        var user = CreateUser();
+        user.Bio = "bio";
+        user.ProfileVisibility = visibility;
+
+        Assert.AreEqual(signedOut, Serialize(user, null).TryGetProperty("bio", out _));
+        Assert.AreEqual(member, Serialize(user, Principal("other", "User")).TryGetProperty("bio", out _));
+        Assert.IsTrue(Serialize(user, Principal(OwnerId, "User")).TryGetProperty("bio", out _));
+        Assert.IsTrue(Serialize(user, Principal("boss", "Admin")).TryGetProperty("bio", out _));
+
+        user.ViewerHasAccess = true;
+        Assert.IsTrue(Serialize(user, Principal("other", "User")).TryGetProperty("bio", out _));
+    }
+
+    [TestMethod]
+    public void HiddenViewCount_IsWrittenOnlyForTheOwnerAndAdmins()
+    {
+        var user = CreateUser();
+        Assert.IsTrue(Serialize(user, null).TryGetProperty("profileViewCount", out _));
+
+        user.ShowProfileViewCount = false;
+        Assert.IsFalse(Serialize(user, Principal("other", "User")).TryGetProperty("profileViewCount", out _));
+        Assert.IsTrue(Serialize(user, Principal(OwnerId, "User")).TryGetProperty("profileViewCount", out _));
+    }
 
     [TestMethod]
     public void EmailUsedAsName_IsHiddenFromOthers_ButNotFromOwner()

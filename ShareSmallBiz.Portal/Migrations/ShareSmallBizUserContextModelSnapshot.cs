@@ -791,6 +791,9 @@ namespace ShareSmallBiz.Portal.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ShowProfileViewCount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("SignedUpDate")
                         .HasColumnType("TEXT");
 

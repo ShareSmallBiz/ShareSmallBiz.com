@@ -20,17 +20,22 @@ public class ProfilesController : Controller
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var users = await userProvider.GetAllPublicUsersAsync();
+        var users = await userProvider.FilterVisibleAsync(await userProvider.GetAllPublicUsersAsync(), User);
         return View(users);
     }
     
     [HttpGet("{id}")]
     public async Task<IActionResult> ViewProfile(string id)
     {
-        var users = await userProvider.GetAllPublicUsersAsync();
+        var users = await userProvider.FilterVisibleAsync(await userProvider.GetAllPublicUsersAsync(), User);
         var userModel = await userProvider.GetUserByUsernameAsync(id).ConfigureAwait(false);
-        if (userModel == null || (userModel.IsHidden && !CanSeeHidden(userModel)))
+        if (userModel == null || !await userProvider.CanViewAsync(userModel, User))
         {
+            // Signing in may be all it takes
+            if (userModel is { IsHidden: false, ProfileVisibility: ProfileVisibility.Authenticated or ProfileVisibility.Connections }
+                && User.Identity?.IsAuthenticated != true)
+                return Challenge();
+
             logger.LogWarning("Missing or hidden profile: {id}", id);
             return RedirectToAction("Index");
         }
@@ -49,12 +54,6 @@ public class ProfilesController : Controller
         {
             // Permanent redirect (301) to the correct userModel URL
             return RedirectPermanent($"/Profiles/{userModel.DisplayName}");
-        }
-        
-        // Check visibility permissions
-        if (!await HasProfileAccessPermissionAsync(userModel))
-        {
-            return RedirectToAction("AccessDenied", "Error", new { message = "This profile is not publicly accessible" });
         }
         
         // Track profile view if the viewer is not the profile owner
@@ -89,7 +88,7 @@ public class ProfilesController : Controller
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         var profile = await userProvider.GetUserByIdAsync(id);
         // Following can open a "Connections" profile, so only someone who can already see it may follow.
-        if (profile == null || (profile.IsHidden && !CanSeeHidden(profile)) || !await HasProfileAccessPermissionAsync(profile))
+        if (profile == null || !await userProvider.CanViewAsync(profile, User))
             return NotFound();
 
         if (follow)
@@ -100,60 +99,6 @@ public class ProfilesController : Controller
         return RedirectToAction(nameof(ViewProfile), new { id = profile.CustomProfileUrl ?? profile.DisplayName });
     }
 
-    private bool CanSeeHidden(UserModel profile) =>
-        User.IsInRole("Admin") || User.FindFirstValue(ClaimTypes.NameIdentifier) == profile.Id;
-
-    /// <summary>
-    /// Checks if the current user has permission to view the specified profile
-    /// </summary>
-    private async Task<bool> HasProfileAccessPermissionAsync(UserModel profile)
-    {
-        // Allow public profiles for everyone
-        if (profile.ProfileVisibility == ProfileVisibility.Public)
-        {
-            return true;
-        }
-
-        // Profile owner always has access
-        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (currentUserId == profile.Id)
-        {
-            return true;
-        }
-
-        // For authenticated-only profiles, check if user is logged in
-        if (profile.ProfileVisibility == ProfileVisibility.Authenticated)
-        {
-            return User.Identity?.IsAuthenticated ?? false;
-        }
-
-        // For connection-only profiles, check if the user follows or is followed by the profile owner
-        if (profile.ProfileVisibility == ProfileVisibility.Connections)
-        {
-            if (string.IsNullOrEmpty(currentUserId))
-            {
-                return false;
-            }
-
-            return await IsConnectionAsync(currentUserId, profile.Id).ConfigureAwait(false);
-        }
-
-        // Private profiles are only accessible to the owner (already checked above)
-        return false;
-    }
-    
-    /// <summary>
-    /// Checks if two users follow each other
-    /// </summary>
-    private async Task<bool> IsConnectionAsync(string userId1, string userId2)
-    {
-        // Check if either user follows the other
-        var follows1 = await userProvider.CheckFollowingAsync(userId1, userId2);
-        var follows2 = await userProvider.CheckFollowingAsync(userId2, userId1);
-        
-        return follows1 || follows2;
-    }
-    
     /// <summary>
     /// Tracks a profile view for analytics
     /// </summary>

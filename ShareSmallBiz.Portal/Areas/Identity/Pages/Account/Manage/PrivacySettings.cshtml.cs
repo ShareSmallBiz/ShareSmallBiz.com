@@ -86,7 +86,7 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             {
                 ProfileVisibility = user.ProfileVisibility,
                 CustomProfileUrl = user.CustomProfileUrl,
-                ShowProfileViewCount = true // This would be stored in user settings if implemented
+                ShowProfileViewCount = user.ShowProfileViewCount
             };
         }
 
@@ -128,10 +128,10 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
                 }
             }
 
-            // Update profile visibility
-            if (Input.ProfileVisibility != user.ProfileVisibility)
+            // Update profile visibility and view count
+            if (Input.ProfileVisibility != user.ProfileVisibility || Input.ShowProfileViewCount != user.ShowProfileViewCount)
             {
-                await _userProvider.UpdateProfileVisibilityAsync(user.Id, Input.ProfileVisibility);
+                await _userProvider.UpdateProfileVisibilityAsync(user.Id, Input.ProfileVisibility, Input.ShowProfileViewCount);
             }
 
             // Calculate profile completeness score (a good time to do this is when users are actively managing their profile)

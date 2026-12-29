@@ -15,7 +15,7 @@ public class HomeController(
         return View(new HomeViewModel
         {
             Discussions = await postProvider.MostRecentPostsAsync(4),
-            FeaturedMember = member is { IsHidden: false } ? member : null
+            FeaturedMember = member is { IsHidden: false } && await userProvider.CanViewAsync(member, User) ? member : null
         });
     }
     public IActionResult ContentModerationPolicy()

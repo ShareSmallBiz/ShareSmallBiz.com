@@ -46,6 +46,13 @@ public class ProfileModel : UserModel
         PostCount = author.Posts?.Count ?? 0;
         LikeCount = author.LikeCount;
         IsHidden = author.IsHidden;
+        ProfileVisibility = author.ProfileVisibility;
+        ViewerHasAccess = author.ViewerHasAccess;
+        CustomProfileUrl = author.CustomProfileUrl;
+        ProfileViewCount = author.ProfileViewCount;
+        ShowProfileViewCount = author.ShowProfileViewCount;
+        ProfileCompletenessScore = author.ProfileCompletenessScore;
+        IncompleteProfileFields = author.IncompleteProfileFields;
         Posts = author?.Posts ?? [];
 
     }
@@ -299,6 +306,13 @@ public class UserModel
     /// Gets or sets the profile view count
     /// </summary>
     public int ProfileViewCount { get; set; }
+
+    /// <summary>Whether visitors see <see cref="ProfileViewCount"/>. The owner always does.</summary>
+    public bool ShowProfileViewCount { get; set; } = true;
+
+    /// <summary>Set once the current viewer has been checked against <see cref="ProfileVisibility"/>.</summary>
+    [JsonIgnore]
+    public bool ViewerHasAccess { get; set; }
     
     /// <summary>
     /// Gets or sets the profile completeness score (0-100)
@@ -372,6 +386,7 @@ public class UserModel
         ProfileVisibility = author.ProfileVisibility;
         CustomProfileUrl = author.CustomProfileUrl;
         ProfileViewCount = author.ProfileViewCount;
+        ShowProfileViewCount = author.ShowProfileViewCount;
         ProfileCompletenessScore = author.ProfileCompletenessScore;
         FollowerCount = author.FollowerCount;
         FollowingCount = author.FollowingCount;

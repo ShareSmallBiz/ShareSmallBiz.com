@@ -81,6 +81,9 @@ public class ShareSmallBizUser : IdentityUser, IUserConfirmation<ShareSmallBizUs
     /// Gets or sets the count of profile views
     /// </summary>
     public int ProfileViewCount { get; set; } = 0;
+
+    /// <summary>Whether visitors see how often the profile was viewed. The owner always does.</summary>
+    public bool ShowProfileViewCount { get; set; } = true;
     
     /// <summary>
     /// Gets or sets the percentage of profile completeness (0-100)

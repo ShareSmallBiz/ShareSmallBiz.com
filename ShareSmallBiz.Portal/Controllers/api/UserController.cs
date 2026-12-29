@@ -11,7 +11,6 @@ public class UsersController(UserProvider userService, ILogger<UsersController> 
 {
     private bool IsAdmin => User.IsInRole("Admin");
     private bool IsAdminOrSelf(string userId) => IsAdmin || User.FindFirstValue(ClaimTypes.NameIdentifier) == userId;
-    private bool CanSee(UserModel user) => !user.IsHidden || IsAdminOrSelf(user.Id);
 
     [HttpPost("create")]
     [Authorize(Roles = "Admin", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -27,7 +26,7 @@ public class UsersController(UserProvider userService, ILogger<UsersController> 
     {
         logger.LogInformation("Received request to get user by ID {UserId}", userId);
         var user = await userService.GetUserByIdAsync(userId);
-        return user != null && CanSee(user) ? Ok(user) : NotFound($"User with ID {userId} not found");
+        return user != null && await userService.CanViewAsync(user, User) ? Ok(user) : NotFound($"User with ID {userId} not found");
     }
 
     [HttpGet("username/{username}")]
@@ -35,7 +34,7 @@ public class UsersController(UserProvider userService, ILogger<UsersController> 
     {
         logger.LogInformation("Received request to get user by username {Username}", username);
         var user = await userService.GetUserByUsernameAsync(username);
-        return user != null && CanSee(user) ? Ok(user) : NotFound($"User with username {username} not found");
+        return user != null && await userService.CanViewAsync(user, User) ? Ok(user) : NotFound($"User with username {username} not found");
     }
 
     [HttpGet("all")]
@@ -43,7 +42,7 @@ public class UsersController(UserProvider userService, ILogger<UsersController> 
     {
         logger.LogInformation("Received request to get all users");
         var users = await userService.GetAllPublicUsersAsync();
-        return Ok(users);
+        return Ok(await userService.FilterVisibleAsync(users, User));
     }
 
     [HttpPut("{userId}")]
@@ -69,6 +68,9 @@ public class UsersController(UserProvider userService, ILogger<UsersController> 
     {
         logger.LogInformation("Received request for user {FollowerId} to follow {FollowingId}", followerId, followingId);
         if (!IsAdminOrSelf(followerId)) return StatusCode(StatusCodes.Status403Forbidden);
+        // Following can open a "Connections" profile, so only someone who can already see it may follow.
+        var target = await userService.GetUserByIdAsync(followingId);
+        if (target == null || !await userService.CanViewAsync(target, User)) return NotFound();
         var result = await userService.FollowUserAsync(followerId, followingId);
         return result ? Ok("User followed successfully") : BadRequest("Follow request failed");
     }
@@ -86,15 +88,17 @@ public class UsersController(UserProvider userService, ILogger<UsersController> 
     public async Task<IActionResult> GetFollowers(string userId)
     {
         logger.LogInformation("Received request to get followers of user {UserId}", userId);
-        var followers = await userService.GetFollowersAsync(userId);
-        return Ok(followers);
+        var user = await userService.GetUserByIdAsync(userId);
+        if (user == null || !await userService.CanViewAsync(user, User)) return NotFound();
+        return Ok(await userService.FilterVisibleAsync(await userService.GetFollowersAsync(userId), User));
     }
 
     [HttpGet("{userId}/following")]
     public async Task<IActionResult> GetFollowing(string userId)
     {
         logger.LogInformation("Received request to get following users of {UserId}", userId);
-        var following = await userService.GetFollowingAsync(userId);
-        return Ok(following);
+        var user = await userService.GetUserByIdAsync(userId);
+        if (user == null || !await userService.CanViewAsync(user, User)) return NotFound();
+        return Ok(await userService.FilterVisibleAsync(await userService.GetFollowingAsync(userId), User));
     }
 }

@@ -219,6 +219,53 @@ public class UserProvider(
     ILogger<UserProvider> logger
 )
 {
+    /// <summary>
+    /// Keeps the profiles the viewer may open: their own, or approved ones whose visibility setting lets them in.
+    /// Admins see them all.
+    /// </summary>
+    public async Task<List<UserModel>> FilterVisibleAsync(IEnumerable<UserModel> users, ClaimsPrincipal viewer)
+    {
+        var viewerId = viewer.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isAdmin = viewer.IsInRole("Admin");
+        HashSet<string>? connections = null;
+
+        var visible = new List<UserModel>();
+        foreach (var user in users)
+        {
+            var allowed = isAdmin || (viewerId != null && viewerId == user.Id);
+            if (!allowed && !user.IsHidden)
+            {
+                allowed = user.ProfileVisibility switch
+                {
+                    ProfileVisibility.Public => true,
+                    ProfileVisibility.Authenticated => viewerId != null,
+                    ProfileVisibility.Connections => viewerId != null
+                        && (connections ??= await GetConnectionIdsAsync(viewerId)).Contains(user.Id),
+                    _ => false
+                };
+            }
+
+            if (allowed)
+            {
+                user.ViewerHasAccess = true;
+                visible.Add(user);
+            }
+        }
+
+        return visible;
+    }
+
+    /// <summary>Whether the viewer may open this profile. See <see cref="FilterVisibleAsync"/>.</summary>
+    public async Task<bool> CanViewAsync(UserModel user, ClaimsPrincipal viewer) =>
+        (await FilterVisibleAsync([user], viewer)).Count > 0;
+
+    /// <summary>Everyone this person follows or is followed by.</summary>
+    private async Task<HashSet<string>> GetConnectionIdsAsync(string userId) =>
+        [.. (await context.UserFollows
+            .Where(f => f.FollowerId == userId || f.FollowingId == userId)
+            .Select(f => f.FollowerId == userId ? f.FollowingId : f.FollowerId)
+            .ToListAsync()).OfType<string>()];
+
     // Private method to map from EF entity to UserModel
     private static UserModel MapToUserModel(ShareSmallBizUser user)
     {
@@ -766,8 +813,9 @@ public class UserProvider(
     /// </summary>
     /// <param name="userId">The ID of the user</param>
     /// <param name="visibility">The new visibility setting</param>
+    /// <param name="showViewCount">Whether visitors see the view count</param>
     /// <returns>True if successful</returns>
-    public async Task<bool> UpdateProfileVisibilityAsync(string userId, ProfileVisibility visibility)
+    public async Task<bool> UpdateProfileVisibilityAsync(string userId, ProfileVisibility visibility, bool showViewCount)
     {
         try
         {
@@ -779,6 +827,7 @@ public class UserProvider(
             }
             
             user.ProfileVisibility = visibility;
+            user.ShowProfileViewCount = showViewCount;
             user.LastModified = DateTime.UtcNow;
             await context.SaveChangesAsync();
             
@@ -876,7 +925,7 @@ public class UserProvider(
                     EmailOnLike = false,
                     EmailOnFollow = true,
                     WeeklySummary = false,
-                    ProfileVisibility = ProfileVisibility.Public,
+                    ProfileVisibility = user.ProfileVisibility,
                     ShowEmail = false,
                     ShowWebsite = true
                 };
@@ -896,7 +945,7 @@ public class UserProvider(
                 },
                 Privacy = new Controllers.api.UserSettingModel.PrivacySettings
                 {
-                    ProfileVisibility = preference.ProfileVisibility,
+                    ProfileVisibility = user.ProfileVisibility, // The one profiles are checked against
                     ShowEmail = preference.ShowEmail,
                     ShowWebsite = preference.ShowWebsite
                 }
@@ -960,6 +1009,7 @@ public class UserProvider(
                 context.UserPreferences.Update(preference);
             }
 
+            user.ProfileVisibility = request.Privacy.ProfileVisibility;
             await context.SaveChangesAsync();
             logger.LogInformation("Updated settings for user {UserId}", userId);
             return true;

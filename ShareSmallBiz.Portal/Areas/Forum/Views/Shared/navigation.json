@@ -22,7 +22,7 @@
       "text": "Discussion Admin",
       "url": "/admin/AdminDiscussion",
       "icon": "bi bi-chat-left-text-fill",
-      "role": "user"
+      "role": "admin"
     },
     {
       "text": "Chat",

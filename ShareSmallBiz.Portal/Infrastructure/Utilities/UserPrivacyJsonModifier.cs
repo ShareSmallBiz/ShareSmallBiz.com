@@ -1,3 +1,4 @@
+using ShareSmallBiz.Portal.Data.Enums;
 using System.Security.Claims;
 using System.Text.Json.Serialization.Metadata;
 
@@ -22,6 +23,23 @@ public static class UserPrivacyJsonModifier
         nameof(UserModel.LoginCount),
         nameof(UserModel.ProfileCompletenessScore),
         nameof(UserModel.IncompleteProfileFields),
+    };
+
+    /// <summary>Profile details, written only for people the member's visibility setting lets in.</summary>
+    internal static readonly HashSet<string> ProfileProperties = new(StringComparer.Ordinal)
+    {
+        nameof(UserModel.Bio),
+        nameof(UserModel.WebsiteUrl),
+        nameof(UserModel.City),
+        nameof(UserModel.BusinessType),
+        nameof(UserModel.FirstName),
+        nameof(UserModel.LastName),
+        nameof(UserModel.CustomProfileUrl),
+        nameof(UserModel.PostCount),
+        nameof(UserModel.LikeCount),
+        nameof(UserModel.FollowerCount),
+        nameof(UserModel.FollowingCount),
+        nameof(UserModel.Posts),
     };
 
     /// <summary>Fields that exist only for MVC form binding and never belong in JSON output.</summary>
@@ -52,6 +70,19 @@ public static class UserPrivacyJsonModifier
                 property.ShouldSerialize = (owner, _) =>
                     CanViewPrivate(httpContextAccessor.HttpContext?.User, (UserModel)owner);
             }
+            else if (ProfileProperties.Contains(clrName))
+            {
+                property.ShouldSerialize = (owner, _) =>
+                    CanViewProfile(httpContextAccessor.HttpContext?.User, (UserModel)owner);
+            }
+            else if (clrName == nameof(UserModel.ProfileViewCount))
+            {
+                property.ShouldSerialize = (owner, _) =>
+                {
+                    var (user, model) = (httpContextAccessor.HttpContext?.User, (UserModel)owner);
+                    return CanViewPrivate(user, model) || (model.ShowProfileViewCount && CanViewProfile(user, model));
+                };
+            }
             else if (clrName is nameof(UserModel.UserName) or nameof(UserModel.DisplayName) && property.Get is { } getName)
             {
                 // Some accounts use their email address as their name.
@@ -65,6 +96,13 @@ public static class UserPrivacyJsonModifier
             }
         }
     };
+
+    /// <summary>True when the member's visibility setting lets the principal see profile details.</summary>
+    internal static bool CanViewProfile(ClaimsPrincipal? principal, UserModel model) =>
+        model.ViewerHasAccess
+        || model.ProfileVisibility == ProfileVisibility.Public
+        || (model.ProfileVisibility == ProfileVisibility.Authenticated && principal?.Identity?.IsAuthenticated == true)
+        || CanViewPrivate(principal, model);
 
     /// <summary>True when the principal is the model's own user or an Admin.</summary>
     internal static bool CanViewPrivate(ClaimsPrincipal? principal, UserModel model)

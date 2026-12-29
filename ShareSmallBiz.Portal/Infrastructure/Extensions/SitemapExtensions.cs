@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.Caching.Memory;
 using ShareSmallBiz.Portal.Data;
+using ShareSmallBiz.Portal.Data.Enums;
 using ShareSmallBiz.Portal.Infrastructure.Services;
 using System;
 using System.Linq;
@@ -162,7 +163,8 @@ public static class SitemapExtensions
         }
 
         var businessUsers = (await dbContext.GetApprovedUsersAsync())
-            .Where(u => dbContext.UserRoles.Any(ur => ur.UserId == u.Id && ur.RoleId == businessRoleId))
+            .Where(u => u.ProfileVisibility == ProfileVisibility.Public
+                && dbContext.UserRoles.Any(ur => ur.UserId == u.Id && ur.RoleId == businessRoleId))
             .Select(u => new
             {
                 u.UserName,
