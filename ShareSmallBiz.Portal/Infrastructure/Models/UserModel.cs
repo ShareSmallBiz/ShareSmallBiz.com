@@ -263,9 +263,16 @@ public class UserModel
     /// <summary>True when only the member and admins may see the profile: not approved yet, or locked by an admin.</summary>
     [JsonIgnore]
     public bool IsHidden { get; set; }
-    /// <summary>True for Pro members, who get a badge and come first in the directory.</summary>
+    /// <summary>True for Pro members, who get a badge and, once they have a bio, come first in the directory.</summary>
     [JsonIgnore]
     public bool IsPro { get; set; }
+    /// <summary>
+    /// Directory order: Pro members with a bio, then everyone else with one, then empty listings, each by name.
+    /// </summary>
+    public static IEnumerable<UserModel> InDirectoryOrder(IEnumerable<UserModel> members) => members
+        .OrderBy(m => string.IsNullOrWhiteSpace(m.Bio) ? 2 : m.IsPro ? 0 : 1)
+        .ThenBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The member's links to social sites, leaving out saved ones that are not real addresses on that site.</summary>
     [JsonIgnore]
     public List<(SocialSites.Site Site, string Url)> SocialLinks { get; set; } = [];

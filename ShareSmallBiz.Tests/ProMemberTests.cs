@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ShareSmallBiz.Portal.Data;
 using ShareSmallBiz.Portal.Data.Entities;
 using ShareSmallBiz.Portal.Data.Enums;
+using ShareSmallBiz.Portal.Infrastructure.Models;
 using ShareSmallBiz.Portal.Infrastructure.Services;
 
 namespace ShareSmallBiz.Tests;
@@ -78,6 +79,21 @@ public class ProMemberTests
         var picked = await _provider.GetProMemberOfTheDayAsync(new DateOnly(2027, 1, 1));
         Assert.AreEqual("good", picked?.Id);
         Assert.IsTrue(picked!.IsPro);
+    }
+
+    [TestMethod]
+    public void Directory_PutsProFirstOnlyWithABio()
+    {
+        UserModel[] members =
+        [
+            new() { DisplayName = "emptyPro", IsPro = true, Bio = " " },
+            new() { DisplayName = "empty" },
+            new() { DisplayName = "Regular", Bio = "Hello" },
+            new() { DisplayName = "pro", IsPro = true, Bio = "Hello" },
+            new() { DisplayName = "also", Bio = "Hello" },
+        ];
+        CollectionAssert.AreEqual(new[] { "pro", "also", "Regular", "empty", "emptyPro" },
+            UserModel.InDirectoryOrder(members).Select(m => m.DisplayName).ToArray());
     }
 
     [TestMethod]

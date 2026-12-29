@@ -3,11 +3,7 @@
 @{
     ViewData["Title"] = "Find a small business";
     ViewData["Description"] = "Browse the small businesses in the ShareSmallBiz community.";
-    var members = Model
-        .OrderByDescending(u => u.IsPro)
-        .ThenByDescending(u => !string.IsNullOrWhiteSpace(u.Bio))
-        .ThenBy(u => u.DisplayName, StringComparer.OrdinalIgnoreCase)
-        .ToList();
+    var members = UserModel.InDirectoryOrder(Model).ToList();
     // Only offer filters that find someone
     var types = ShareSmallBiz.Portal.Data.Entities.BusinessTypes.All
         .Where(t => members.Any(m => m.BusinessType == t))
