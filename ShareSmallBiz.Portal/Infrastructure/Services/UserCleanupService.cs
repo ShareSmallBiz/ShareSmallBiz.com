@@ -43,16 +43,21 @@ public class UserCleanupService(ShareSmallBizUserContext context, ILogger<UserCl
             .Select(u => u.Id)
             .ToListAsync();
 
-        // These don't go away with the account by themselves.
-        await context.SocialLinks.Where(s => ids.Contains(s.UserId)).ExecuteDeleteAsync();
-        await context.UserFollows.Where(f => ids.Contains(f.FollowerId) || ids.Contains(f.FollowingId)).ExecuteDeleteAsync();
-        await context.PostCommentLikes.Where(l => ids.Contains(l.CreatedID!)).ExecuteDeleteAsync();
-        await context.Notifications.Where(n => ids.Contains(n.ActorId!)).ExecuteDeleteAsync();
+        await DeleteLinksAsync(context, ids);
         await context.Users.Where(u => ids.Contains(u.Id)).ExecuteDeleteAsync();
         await transaction.CommitAsync();
 
         logger.LogWarning("Admin {Admin} deleted {Count} unused accounts: {UserIds}", admin, ids.Count, string.Join(", ", ids));
         return ids.Count;
+    }
+
+    /// <summary>Deletes what doesn't go away with an account by itself, and would stop the database from deleting it.</summary>
+    internal static async Task DeleteLinksAsync(ShareSmallBizUserContext context, List<string> ids)
+    {
+        await context.SocialLinks.Where(s => ids.Contains(s.UserId)).ExecuteDeleteAsync();
+        await context.UserFollows.Where(f => ids.Contains(f.FollowerId) || ids.Contains(f.FollowingId)).ExecuteDeleteAsync();
+        await context.PostCommentLikes.Where(l => ids.Contains(l.CreatedID!)).ExecuteDeleteAsync();
+        await context.Notifications.Where(n => ids.Contains(n.ActorId!)).ExecuteDeleteAsync();
     }
 
     private IQueryable<ShareSmallBizUser> Unused(IQueryable<ShareSmallBizUser> users) => users.Where(u =>

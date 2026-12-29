@@ -109,7 +109,7 @@ public class GlobalExceptionHandlingMiddleware
         var errorMessage = GetErrorMessage(exception);
 
         // Option 1: Redirect to error page (typically better for user experience)
-        var errorPageUrl = $"/Error?statusCode={statusCode}&message={Uri.EscapeDataString(errorMessage)}&traceId={context.TraceIdentifier}";
+        var errorPageUrl = $"/Home/Error?statusCode={statusCode}&message={Uri.EscapeDataString(errorMessage)}&traceId={context.TraceIdentifier}";
         context.Response.Redirect(errorPageUrl);
 
         // Option 2: If you prefer to generate HTML directly (uncomment if needed)

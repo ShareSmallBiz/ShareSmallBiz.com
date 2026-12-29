@@ -111,6 +111,46 @@ public class UserManagementTests
         Assert.AreEqual("just-confirmed", (await _context.Users.AsNoTracking().SingleAsync()).Id);
     }
 
+    private ShareSmallBizUserManager Manager() => new(
+        new Microsoft.AspNetCore.Identity.EntityFrameworkCore.UserStore<ShareSmallBizUser>(_context),
+        Microsoft.Extensions.Options.Options.Create(new IdentityOptions()), new PasswordHasher<ShareSmallBizUser>(), [], [],
+        new UpperInvariantLookupNormalizer(), new IdentityErrorDescriber(), null!,
+        TestHelper.CreateLogger<ShareSmallBizUserManager>(), _context, null!);
+
+    [TestMethod]
+    public async Task DeletingOneUser_WorksWithSocialLinksAndFollows()
+    {
+        var user = Add("linked", confirmed: true, hasRole: true);
+        var other = Add("other", confirmed: true);
+        _context.SocialLinks.Add(new SocialLink { UserId = user.Id, Platform = "x", Url = "https://example.com" });
+        _context.UserFollows.Add(new UserFollow { FollowerId = other.Id, FollowingId = user.Id });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await Manager().DeleteAsync((await _context.Users.FindAsync("linked"))!);
+
+        Assert.IsTrue(result.Succeeded);
+        Assert.AreEqual("other", (await _context.Users.AsNoTracking().SingleAsync()).Id);
+    }
+
+    [TestMethod]
+    public async Task DeletingOneUser_WithComments_ExplainsAndChangesNothing()
+    {
+        var user = Add("commenter", confirmed: true);
+        var post = TestHelper.CreatePost(Add("author", confirmed: true));
+        _context.PostComments.Add(new PostComment { Content = "hi", Post = post, Author = user });
+        _context.SocialLinks.Add(new SocialLink { UserId = user.Id, Platform = "x", Url = "https://example.com" });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await Manager().DeleteAsync((await _context.Users.FindAsync("commenter"))!);
+
+        Assert.IsFalse(result.Succeeded);
+        StringAssert.Contains(result.Errors.Single().Description, "Lock it instead");
+        Assert.AreEqual(2, await _context.Users.CountAsync());
+        Assert.AreEqual(1, await _context.SocialLinks.CountAsync());
+    }
+
     [TestMethod]
     public async Task ApprovedUsers_LeavesOutUnapprovedAndAdminLocked_ButNotWrongPasswordLockout()
     {

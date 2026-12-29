@@ -86,7 +86,8 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             var userId = await _userManager.GetUserIdAsync(user);
             if (!result.Succeeded)
             {
-                throw new InvalidOperationException($"Unexpected error occurred deleting user.");
+                ModelState.AddModelError(string.Empty, "Your account can't be deleted here because it has comments or messages. Please contact us and we'll take care of it.");
+                return Page();
             }
 
             await _signInManager.SignOutAsync();

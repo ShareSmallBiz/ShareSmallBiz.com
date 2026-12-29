@@ -206,7 +206,7 @@ public class UserRolesController(
         }
 
         TempData["ErrorMessage"] = "Could not delete user. " + string.Join(", ", result.Errors.Select(e => e.Description));
-        return RedirectToAction("Edit", new { userId });
+        return RedirectToList(view);
     }
 
     [HttpGet]

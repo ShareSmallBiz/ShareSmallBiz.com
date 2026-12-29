@@ -123,6 +123,29 @@ public class ShareSmallBizUserManager(
         return await IsInRoleAsync(user, "User") ? IdentityResult.Success : await AddToRoleAsync(user, "User");
     }
 
+    /// <summary>Deletes an account with its social links, follows and likes. One with comments or messages is kept.</summary>
+    public override async Task<IdentityResult> DeleteAsync(ShareSmallBizUser user)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        try
+        {
+            await UserCleanupService.DeleteLinksAsync(context, [user.Id]);
+            var result = await base.DeleteAsync(user);
+            if (result.Succeeded)
+                await transaction.CommitAsync();
+            return result;
+        }
+        catch (DbUpdateException ex)
+        {
+            logger.LogWarning(ex, "User {UserId} could not be deleted.", user.Id);
+            context.ChangeTracker.Clear();
+            return IdentityResult.Failed(new IdentityError
+            {
+                Description = "This account has comments or messages connected to other people's content. Lock it instead, or delete those first."
+            });
+        }
+    }
+
     /// <summary>Locks an account until an admin unlocks it.</summary>
     public async Task<IdentityResult> BlockAsync(ShareSmallBizUser user)
     {

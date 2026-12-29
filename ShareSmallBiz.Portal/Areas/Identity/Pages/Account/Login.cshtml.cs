@@ -119,11 +119,6 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account
             if (!ModelState.IsValid)
             {
                 _logger.LogWarning("Login failed: Model state is invalid.");
-                // --- Save Failed Login Attempt (Invalid Model) ---
-                // We don't have a user ID yet, so we can't associate it
-                _context.LoginHistories.Add(loginHistory);
-                await _context.SaveChangesAsync();
-                // --- End Save ---
                 return Page();
             }
 
@@ -131,11 +126,7 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account
             if (user == null)
             {
                 _logger.LogWarning("Login failed: No user found with email {Email}", Input.Email);
-                // --- Save Failed Login Attempt (User Not Found) ---
-                // Still no user ID
-                _context.LoginHistories.Add(loginHistory);
-                await _context.SaveChangesAsync();
-                // --- End Save ---
+                // Not saved in the login history, because every entry there must belong to an account.
                 ModelState.AddModelError(string.Empty, "Invalid login attempt.");
                 return Page();
             }
