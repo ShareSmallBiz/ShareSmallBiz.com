@@ -11,7 +11,9 @@ public class HomeController(
     public async Task<IActionResult> Index()
     {
         var featured = configuration["FeaturedMember"];
-        var member = string.IsNullOrWhiteSpace(featured) ? null : await userProvider.GetUserByUsernameAsync(featured);
+        var member = string.IsNullOrWhiteSpace(featured)
+            ? await userProvider.GetProMemberOfTheDayAsync(DateOnly.FromDateTime(DateTime.Today))
+            : await userProvider.GetUserByUsernameAsync(featured);
         return View(new HomeViewModel
         {
             Discussions = await postProvider.MostRecentPostsAsync(4),

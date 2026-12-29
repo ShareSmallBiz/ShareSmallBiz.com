@@ -293,6 +293,35 @@ public class UserProvider(
         return _businessRoleId;
     }
 
+    private async Task<HashSet<string>> GetProUserIdsAsync() =>
+        [.. await context.UserRoles
+            .Where(ur => context.Roles.Any(r => r.Id == ur.RoleId && r.Name == "Pro User"))
+            .Select(ur => ur.UserId)
+            .ToListAsync()];
+
+    /// <summary>
+    /// The Pro member on the home page for this day, or null when nobody qualifies. Each day moves on to the next one.
+    /// They must be in the directory, open to everyone and have a bio, because the spot shows it.
+    /// </summary>
+    public async Task<UserModel?> GetProMemberOfTheDayAsync(DateOnly day)
+    {
+        var members = await (await context.GetApprovedUsersAsync())
+            .Where(u => u.Email != u.DisplayName
+                && u.ProfileVisibility == ProfileVisibility.Public
+                && !string.IsNullOrWhiteSpace(u.Bio)
+                && context.UserRoles.Any(ur => ur.UserId == u.Id && context.Roles.Any(r => r.Id == ur.RoleId && r.Name == "Business"))
+                && context.UserRoles.Any(ur => ur.UserId == u.Id && context.Roles.Any(r => r.Id == ur.RoleId && r.Name == "Pro User")))
+            .OrderBy(u => u.Id)
+            .AsNoTracking()
+            .ToListAsync();
+        if (members.Count == 0)
+            return null;
+
+        var member = MapToUserModel(members[day.DayNumber % members.Count]);
+        member.IsPro = true;
+        return member;
+    }
+
     // Create a new user
     public async Task<bool> CreateUserAsync(UserModel model, string password)
     {
@@ -410,7 +439,13 @@ public class UserProvider(
         }
 
         logger.LogInformation("Retrieved {UserCount} business users.", usersInBusinessRole.Count);
-        return usersInBusinessRole.Select(MapToUserModel).ToList();
+        var proIds = await GetProUserIdsAsync();
+        return usersInBusinessRole.Select(user =>
+        {
+            var model = MapToUserModel(user);
+            model.IsPro = proIds.Contains(user.Id);
+            return model;
+        }).ToList();
     }
 
     // Get followers of a user
@@ -453,6 +488,7 @@ public class UserProvider(
 
         var userModel = MapToUserModel(user);
         userModel.IsHidden = user.UserRoles.Count == 0 || user.IsBlocked();
+        userModel.IsPro = (await GetProUserIdsAsync()).Contains(user.Id);
 
         // Add roles information from the navigation property
         if (user.UserRoles != null)
@@ -547,6 +583,7 @@ public class UserProvider(
 
         var userModel = MapToUserModel(user);
         userModel.IsHidden = user.UserRoles.Count == 0 || user.IsBlocked();
+        userModel.IsPro = (await GetProUserIdsAsync()).Contains(user.Id);
 
         return userModel;
     }

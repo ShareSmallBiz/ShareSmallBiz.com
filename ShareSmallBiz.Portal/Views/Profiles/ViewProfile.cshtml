@@ -46,6 +46,10 @@
             <partial name="_Avatar" model="Model" view-data='new ViewDataDictionary(ViewData) { ["AvatarClass"] = "avatar-lg" }' />
         </div>
         <h1 class="card-title my-3">@UserModel.HideEmail(Model.DisplayName)</h1>
+        @if (Model.IsPro)
+        {
+            <div class="mb-3"><partial name="_ProBadge" /></div>
+        }
         @if (Model.TypeAndCity.Length > 0)
         {
             <p class="text-muted fw-bold">@Model.TypeAndCity</p>

@@ -46,6 +46,7 @@ public class ProfileModel : UserModel
         PostCount = author.Posts?.Count ?? 0;
         LikeCount = author.LikeCount;
         IsHidden = author.IsHidden;
+        IsPro = author.IsPro;
         ProfileVisibility = author.ProfileVisibility;
         ViewerHasAccess = author.ViewerHasAccess;
         CustomProfileUrl = author.CustomProfileUrl;
@@ -261,6 +262,9 @@ public class UserModel
     /// <summary>True when only the member and admins may see the profile: not approved yet, or locked by an admin.</summary>
     [JsonIgnore]
     public bool IsHidden { get; set; }
+    /// <summary>True for Pro members, who get a badge and come first in the directory.</summary>
+    [JsonIgnore]
+    public bool IsPro { get; set; }
     /// <summary>
     /// Gets or sets the date and time of the user's last login.
     /// </summary>

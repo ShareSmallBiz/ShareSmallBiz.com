@@ -40,6 +40,10 @@
             <partial name="_Avatar" model="member" view-data='new ViewDataDictionary(ViewData) { ["AvatarClass"] = "avatar-lg" }' />
             <div class="flex-grow-1" style="flex-basis: 24rem;">
                 <h2>Meet @name</h2>
+                @if (member.IsPro)
+                {
+                    <div class="mb-2"><partial name="_ProBadge" /></div>
+                }
                 <p class="hero-lead">@member.Bio</p>
                 <a class="fw-bold" href="@member.PublicProfilePath">See the full profile</a>
             </div>

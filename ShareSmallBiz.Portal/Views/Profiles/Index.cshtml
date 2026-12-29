@@ -4,7 +4,8 @@
     ViewData["Title"] = "Find a small business";
     ViewData["Description"] = "Browse the small businesses in the ShareSmallBiz community.";
     var members = Model
-        .OrderByDescending(u => !string.IsNullOrWhiteSpace(u.Bio))
+        .OrderByDescending(u => u.IsPro)
+        .ThenByDescending(u => !string.IsNullOrWhiteSpace(u.Bio))
         .ThenBy(u => u.DisplayName, StringComparer.OrdinalIgnoreCase)
         .ToList();
     // Only offer filters that find someone
@@ -45,6 +46,10 @@
                             <a class="stretched-link" href="@Url.Action("ViewProfile", "Profiles", new { id = user.DisplayName })">@name</a>
                         </h2>
                         <div class="small text-muted">@user.TypeAndCity</div>
+                        @if (user.IsPro)
+                        {
+                            <partial name="_ProBadge" />
+                        }
                     </div>
                 </div>
                 @if (string.IsNullOrWhiteSpace(user.Bio))
