@@ -685,6 +685,31 @@ namespace ShareSmallBiz.Portal.Migrations
                     b.ToTable("PostSaves");
                 });
 
+            modelBuilder.Entity("ShareSmallBiz.Portal.Data.Entities.ProfileDay", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Calls")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Social")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Views")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Website")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "Day");
+
+                    b.ToTable("ProfileDays");
+                });
+
             modelBuilder.Entity("ShareSmallBiz.Portal.Data.Entities.ShareSmallBizUser", b =>
                 {
                     b.Property<string>("Id")
@@ -1177,6 +1202,15 @@ namespace ShareSmallBiz.Portal.Migrations
                     b.Navigation("Post");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ShareSmallBiz.Portal.Data.Entities.ProfileDay", b =>
+                {
+                    b.HasOne("ShareSmallBiz.Portal.Data.Entities.ShareSmallBizUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ShareSmallBiz.Portal.Data.Entities.SocialLink", b =>

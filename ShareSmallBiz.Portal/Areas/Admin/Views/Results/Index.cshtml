@@ -1,0 +1,26 @@
+@model List<MemberResults>
+@{
+    ViewData["Title"] = "Results";
+}
+<h1>Results</h1>
+<p>The last 30 days for everyone in the directory or with Pro. Only Pro members can see their own. Open a name for month by month.
+    @if (ViewData["Since"] is DateOnly since)
+    {
+        <text>Counting started on @since.ToString("MMMM d, yyyy").</text>
+    }
+</p>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead><tr><th scope="col">Member</th><th scope="col" class="text-end">Views</th><th scope="col" class="text-end">Call</th><th scope="col" class="text-end">Website</th><th scope="col" class="text-end">Social</th></tr></thead>
+        <tbody>
+            @foreach (var member in Model)
+            {
+                <tr>
+                    <th scope="row"><a href="/Results?userId=@member.UserId">@member.Name</a> @if (member.IsPro) { <partial name="_ProBadge" /> }</th>
+                    <td class="text-end">@member.Totals.Views.ToString("N0")</td><td class="text-end">@member.Totals.Calls.ToString("N0")</td>
+                    <td class="text-end">@member.Totals.Website.ToString("N0")</td><td class="text-end">@member.Totals.Social.ToString("N0")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

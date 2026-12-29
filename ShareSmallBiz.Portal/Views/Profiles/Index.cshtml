@@ -34,7 +34,7 @@
         @foreach (var user in members)
         {
             var name = UserModel.HideEmail(user.DisplayName);
-            <article class="tile" data-type="@user.BusinessType">
+            <article class="tile" data-type="@user.BusinessType" data-listing="@user.Id">
                 <div class="d-flex align-items-center gap-3">
                     <partial name="_Avatar" model="user" />
                     <div>
@@ -62,15 +62,15 @@
                     <div class="d-flex flex-wrap gap-3">
                         @if (ShareSmallBiz.Portal.Data.Entities.PublicPhoneNumber.Link(user.PublicPhone) is { } call)
                         {
-                            <a class="tile-link fw-bold" href="@call" aria-label="Call @name at @user.PublicPhone"><i class="bi bi-telephone-fill me-1" aria-hidden="true"></i>@user.PublicPhone</a>
+                            <a class="tile-link fw-bold" href="@call" data-count="call" aria-label="Call @name at @user.PublicPhone"><i class="bi bi-telephone-fill me-1" aria-hidden="true"></i>@user.PublicPhone</a>
                         }
                         @if (user.WebsiteLink is { } website)
                         {
-                            <a class="tile-link fw-bold" href="@website" target="_blank" rel="noopener nofollow ugc" aria-label="Visit the website of @name">Visit website</a>
+                            <a class="tile-link fw-bold" href="@website" data-count="website" target="_blank" rel="noopener nofollow ugc" aria-label="Visit the website of @name">Visit website</a>
                         }
                         @if (youTube != null)
                         {
-                            <a class="tile-link fw-bold" href="@youTube" target="_blank" rel="noopener nofollow ugc" aria-label="Watch @name on YouTube"><i class="bi bi-youtube me-1" aria-hidden="true"></i>YouTube</a>
+                            <a class="tile-link fw-bold" href="@youTube" data-count="social" target="_blank" rel="noopener nofollow ugc" aria-label="Watch @name on YouTube"><i class="bi bi-youtube me-1" aria-hidden="true"></i>YouTube</a>
                         }
                     </div>
                 }

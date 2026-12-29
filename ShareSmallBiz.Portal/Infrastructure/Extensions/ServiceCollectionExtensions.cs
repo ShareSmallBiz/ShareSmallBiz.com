@@ -82,6 +82,7 @@ public static class ServiceCollectionExtensions
         // Register application services
         services.AddScoped<UserProvider>();
         services.AddScoped<ProfileImageService>();
+        services.AddScoped<ProfileResultsService>();
         
         return services;
     }

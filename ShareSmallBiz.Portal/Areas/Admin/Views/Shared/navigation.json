@@ -13,6 +13,10 @@
       "url": "/admin/UserRoles?view=pending"
     },
     {
+      "text": "Results",
+      "url": "/admin/Results"
+    },
+    {
       "text": "Media Library",
       "url": "/Media/Library"
     },

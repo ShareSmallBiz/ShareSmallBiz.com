@@ -25,6 +25,10 @@
                 <li><a class="dropdown-item" asp-area="Forum" asp-controller="Post" asp-action="MyPosts"><i class="bi bi-chat-dots-fill"></i> My Discussions</a></li>
                 <li><a class="dropdown-item" href="/Media/Library"><i class="bi bi-images"></i> Media Library</a></li>
                 <li><a class="dropdown-item" href="/Guide"><i class="bi bi-book"></i> Your Guide</a></li>
+                @if (User.IsInRole("Pro User"))
+                {
+                    <li><a class="dropdown-item" href="/Results"><i class="bi bi-graph-up"></i> Your Results</a></li>
+                }
                 @* Add the Admin link if the user is in the admin role *@
                 @if (User.IsInRole("Admin"))
                 {

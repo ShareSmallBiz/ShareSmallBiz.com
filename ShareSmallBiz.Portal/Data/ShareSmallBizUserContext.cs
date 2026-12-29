@@ -157,6 +157,16 @@ public partial class ShareSmallBizUserContext(DbContextOptions<ShareSmallBizUser
             .HasIndex(ps => new { ps.UserId, ps.PostId })
             .IsUnique();
 
+        // ---- RESULTS ----
+        builder.Entity<ProfileDay>()
+            .HasKey(d => new { d.UserId, d.Day });
+
+        builder.Entity<ProfileDay>()
+            .HasOne<ShareSmallBizUser>()
+            .WithMany()
+            .HasForeignKey(d => d.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // ---- EVENTS ----
         builder.Entity<Event>()
             .HasOne(e => e.Organizer)
@@ -225,4 +235,5 @@ public partial class ShareSmallBizUserContext(DbContextOptions<ShareSmallBizUser
     public virtual DbSet<DirectMessage> DirectMessages { get; set; }
     public virtual DbSet<PostSave> PostSaves { get; set; }
     public virtual DbSet<Event> Events { get; set; }
+    public virtual DbSet<ProfileDay> ProfileDays { get; set; }
 }

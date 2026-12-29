@@ -60,6 +60,14 @@ public static class MvcExtensions
                 limiterOptions.QueueLimit = 0;
             });
 
+            // "count" policy: a ceiling for the whole site, so a script can't keep the database busy
+            options.AddFixedWindowLimiter("count", limiterOptions =>
+            {
+                limiterOptions.PermitLimit = 300;
+                limiterOptions.Window = TimeSpan.FromMinutes(1);
+                limiterOptions.QueueLimit = 0;
+            });
+
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         });
 

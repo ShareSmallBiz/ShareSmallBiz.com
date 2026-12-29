@@ -1,0 +1,71 @@
+@using ShareSmallBiz.Portal.Controllers
+@model ResultsPage
+@{
+    ViewData["Title"] = "Results";
+}
+@if (Model.Name != null)
+{
+    <a href="/Admin/Results">Everyone's results</a>
+    <h1>Results for @Model.Name</h1>
+}
+else
+{
+    <h1>Your results</h1>
+}
+@if (!Model.CanSee)
+{
+    <div class="panel-tint">
+        <h2 class="h3">See what your listing does for you</h2>
+        <p>Pro members see how many people open their profile and tap Call, Website or their social links, month by month.</p>
+        <p class="mb-0">We're already counting yours, so your numbers will be here when you join. To ask about Pro, contact us at the support address in <a href="/Guide">your guide</a>.</p>
+    </div>
+    return;
+}
+<h2 class="h3 mt-4">Last 30 days</h2>
+<div class="row g-3 mb-4">
+    @foreach (var (label, icon, count) in new[] {
+        ("Profile views", "bi-eye", Model.Recent.Views), ("Taps on Call", "bi-telephone-fill", Model.Recent.Calls),
+        ("Taps on Website", "bi-globe", Model.Recent.Website), ("Taps on social links", "bi-share", Model.Recent.Social) })
+    {
+        <div class="col-6 col-lg-3">
+            <div class="tile h-100 gap-1">
+                <div class="display-6 fw-bold">@count.ToString("N0")</div>
+                <div><i class="bi @icon me-1" aria-hidden="true"></i>@label</div>
+            </div>
+        </div>
+    }
+</div>
+@if (Model.Months.Count > 0)
+{
+    <h2 class="h3">Month by month</h2>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th scope="col">Month</th><th scope="col" class="text-end">Views</th><th scope="col" class="text-end">Call</th><th scope="col" class="text-end">Website</th><th scope="col" class="text-end">Social</th></tr></thead>
+            <tbody>
+                @foreach (var month in Model.Months)
+                {
+                    <tr>
+                        <th scope="row">@month.Month.ToString("MMM yyyy")</th>
+                        <td class="text-end">@month.Totals.Views.ToString("N0")</td><td class="text-end">@month.Totals.Calls.ToString("N0")</td>
+                        <td class="text-end">@month.Totals.Website.ToString("N0")</td><td class="text-end">@month.Totals.Social.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <p>Nothing counted yet. Share your profile's web address to get started.</p>
+}
+<h2 class="h4">What we count</h2>
+<ul>
+    @if (Model.Since is { } since)
+    {
+        <li>Counting started on @since.ToString("MMMM d, yyyy").</li>
+    }
+    <li>Taps come from your profile and your place in the directory. Each visitor counts once a visit for each kind of link.</li>
+    <li>A tap on Call means someone's phone was ready to dial. We can't tell whether they went on to call.</li>
+    <li>We leave out your own visits while you're signed in, our team's, and the robots we recognize. The view count on your profile page includes robots, so it's higher.</li>
+    <li>We only keep totals for each day, and nothing about who visited.</li>
+</ul>
