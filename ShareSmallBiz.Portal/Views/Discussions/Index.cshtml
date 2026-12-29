@@ -3,93 +3,35 @@
     var user = User.Identity;
 }
 
-<div class="container-fluid px-lg-4">
-    <div class="row g-0 g-md-3">
-        <!-- Sidebar for larger screens -->
-        <div class="col-lg-3 d-none d-lg-block">
-            <div class="sticky-top pt-4">
-                <div class="card bg-light">
-                    <div class="card-body">
-                        <h5 class="card-title d-flex align-items-center mb-3">
-                            <i class="bi bi-filter-circle-fill text-primary me-2"></i> Filters
-                        </h5>
-                        <div class="d-grid gap-2">
-                            @if (user != null && user.IsAuthenticated)
-                            {
-                                <a href="/Forum/Post/create" class="btn btn-primary mb-4">
-                                    <i class="bi bi-plus-circle-fill me-2"></i> New Discussion
-                                </a>
-                            }
-                            <a href="#mostpopular" class="btn btn-outline-primary text-start" onclick="loadPostsByHash('#mostpopular');">
-                                <i class="bi bi-trophy-fill me-2"></i> Most Popular
-                            </a>
-                            <a href="#mostcomments" class="btn btn-outline-warning text-start" onclick="loadPostsByHash('#mostcomments');">
-                                <i class="bi bi-chat-left-dots-fill me-2"></i> Most Comments
-                            </a>
-                            <a href="#recent" class="btn btn-outline-success text-start" onclick="loadPostsByHash('#recent');">
-                                <i class="bi bi-clock-fill me-2"></i> Recent
-                            </a>
-                            @if (user != null && user.IsAuthenticated)
-                            {
-                                <a href="#mine" class="btn btn-outline-info text-start" onclick="loadPostsByHash('#mine');">
-                                    <i class="bi bi-person-lines-fill me-2"></i> My Discussions
-                                </a>
-                            }
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="py-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <h1 class="mb-0" id="currentFilterName">Discussions</h1>
+        @if (user != null && user.IsAuthenticated)
+        {
+            <a href="/Forum/Post/create" class="btn btn-cta">New discussion</a>
+        }
+        else
+        {
+            <a href="/Identity/Account/Register" class="btn btn-cta">Join to post</a>
+        }
+    </div>
 
-        <!-- Main Content -->
-        <div class="col-12 col-lg-9">
-            <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 mt-3 mt-lg-0">
-                <h3 class="mb-0">
-                    <i class="bi bi-chat-dots-fill text-primary me-2"></i>
-                    <span id="currentFilterName">Discussions</span>
-                </h3>
+    <nav id="postFilters" class="filter-pills mb-4" aria-label="Show discussions">
+        <a href="#recent">Recent</a>
+        <a href="#mostpopular">Most popular</a>
+        <a href="#mostcomments">Most comments</a>
+        @if (user != null && user.IsAuthenticated)
+        {
+            <a href="#mine">My discussions</a>
+        }
+    </nav>
 
-                <!-- New Post button for small screens -->
-                @if (user != null && user.IsAuthenticated)
-                {
-                    <a href="/Forum/Post/create" class="btn btn-primary d-lg-none">
-                        <i class="bi bi-plus-circle-fill me-1"></i> New
-                    </a>
-                }
-            </div>
-
-            <!-- Filter Pills for small/medium screens -->
-            <div class="d-flex d-lg-none mb-3 overflow-auto py-2" style="scrollbar-width: none;">
-                <div class="nav nav-pills flex-nowrap">
-                    <a href="#mostpopular" class="nav-link rounded-pill me-2 btn-sm" onclick="loadPostsByHash('#mostpopular');">
-                        <i class="bi bi-trophy-fill"></i><span class="ms-1 d-none d-md-inline">Popular</span>
-                    </a>
-                    <a href="#mostcomments" class="nav-link rounded-pill me-2 btn-sm" onclick="loadPostsByHash('#mostcomments');">
-                        <i class="bi bi-chat-left-dots-fill"></i><span class="ms-1 d-none d-md-inline">Comments</span>
-                    </a>
-                    <a href="#recent" class="nav-link rounded-pill me-2 btn-sm" onclick="loadPostsByHash('#recent');">
-                        <i class="bi bi-clock-fill"></i><span class="ms-1 d-none d-md-inline">Recent</span>
-                    </a>
-                    @if (user != null && user.IsAuthenticated)
-                    {
-                        <a href="#mine" class="nav-link rounded-pill me-2 btn-sm" onclick="loadPostsByHash('#mine');">
-                            <i class="bi bi-person-lines-fill"></i><span class="ms-1 d-none d-md-inline">Mine</span>
-                        </a>
-                    }
-                </div>
-            </div>
-
-            <!-- Content loader spinner -->
-            <div id="loadingSpinner" class="text-center my-5 d-none">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
-
-            <!-- Posts Container -->
-            <div id="postsContainer"></div>
+    <div id="loadingSpinner" class="text-center my-5 d-none">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
         </div>
     </div>
+    <div id="postsContainer"></div>
 </div>
 
 <!-- Hidden Static Links for Search Engine Indexing -->
@@ -107,8 +49,7 @@
     <script>
         function loadPostsByHash(hash) {
             // Update active states in navigation
-            $('.nav-link').removeClass('active');
-            $('.btn-outline-primary, .btn-outline-warning, .btn-outline-success, .btn-outline-info').removeClass('active');
+            $('#postFilters a').removeClass('active').removeAttr('aria-current');
 
             let endpoint = "";
             let filterName = "Discussions";
@@ -117,27 +58,27 @@
                 case "#mostpopular":
                     endpoint = '/Discussions/popular/10';
                     filterName = "Most Popular";
-                    $('a[href="#mostpopular"]').addClass('active');
+                    $('#postFilters a[href="#mostpopular"]').addClass('active').attr('aria-current', 'true');
                     break;
                 case "#mostcomments":
                     endpoint = '/Discussions/commented/10';
                     filterName = "Most Commented";
-                    $('a[href="#mostcomments"]').addClass('active');
+                    $('#postFilters a[href="#mostcomments"]').addClass('active').attr('aria-current', 'true');
                     break;
                 case "#recent":
                     endpoint = '/Discussions/recent/10';
                     filterName = "Recent Discussions";
-                    $('a[href="#recent"]').addClass('active');
+                    $('#postFilters a[href="#recent"]').addClass('active').attr('aria-current', 'true');
                     break;
                 case "#mine":
                     endpoint = '/Discussions/my/10';
                     filterName = "My Discussions";
-                    $('a[href="#mine"]').addClass('active');
+                    $('#postFilters a[href="#mine"]').addClass('active').attr('aria-current', 'true');
                     break;
                 default:
                     endpoint = '/Discussions/recent/10';
                     filterName = "Recent Discussions";
-                    $('a[href="#recent"]').addClass('active');
+                    $('#postFilters a[href="#recent"]').addClass('active').attr('aria-current', 'true');
             }
 
             // Update page heading

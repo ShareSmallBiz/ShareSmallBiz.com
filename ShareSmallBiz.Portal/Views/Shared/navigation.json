@@ -1,22 +1,7 @@
 ﻿{
   "menuItems": [
-    {
-      "text": "Home",
-      "url": "/",
-      "icon": "bi bi-house-door",
-      "role": "anonymous"
-    },
-    {
-      "text": "Discussions",
-      "url": "/Discussions/",
-      "icon": "bi bi-chat-dots-fill",
-      "role": "anonymous"
-    },
-    {
-      "text": "Chat",
-      "url": "/chat",
-      "icon": "bi bi-robot",
-      "role": "anonymous"
-    }
+    { "text": "Businesses", "url": "/profiles", "role": "anonymous" },
+    { "text": "Discussions", "url": "/discussions", "role": "anonymous" },
+    { "text": "AI chat", "url": "/chat", "role": "anonymous" }
   ]
 }

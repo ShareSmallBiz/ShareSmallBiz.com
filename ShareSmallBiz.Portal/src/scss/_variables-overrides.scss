@@ -1,6 +1,44 @@
-// 
+//
 // Variable overrides
-// 
+//
 
-// This file is intentionally blank
-// Use this file to override any core SCSS variables
+$min-contrast-ratio: 4.5;
+
+$font-family-sans-serif: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+$font-family-base: $font-family-sans-serif;
+$headings-font-family: 'Bricolage Grotesque', 'Source Sans 3', system-ui, sans-serif;
+$headings-font-weight: 700;
+$font-weight-bold: 700;
+$headings-color: $primary;
+
+$h1-font-size: 2.5rem;
+$h2-font-size: 2rem;
+$h3-font-size: 1.625rem;
+$h4-font-size: 1.375rem;
+$h5-font-size: 1.25rem;
+$h6-font-size: 1.0625rem;
+
+$body-bg: $brand-ground;
+$body-color: $brand-text;
+$text-muted: $secondary;
+$link-color: $brand-link;
+$link-hover-color: $primary;
+$link-decoration: underline;
+
+$border-color: $brand-line;
+$border-radius: 0.5rem;
+$border-radius-lg: 0.75rem;
+$card-border-color: $brand-line;
+$card-border-radius: $border-radius-lg;
+$card-inner-border-radius: $border-radius-lg;
+$card-bg: $white;
+$card-cap-bg: $white;
+
+$input-btn-font-size: 1rem;
+$input-btn-font-size-sm: 0.9375rem;
+$input-btn-font-size-lg: 1.125rem;
+$btn-font-weight: 700;
+$input-color: $brand-text;
+$input-border-color: #5f7782;
+$form-check-input-border: 1px solid #5f7782;
+$input-placeholder-color: $secondary;

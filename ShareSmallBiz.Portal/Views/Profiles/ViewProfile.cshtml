@@ -38,21 +38,10 @@
 
 <div class="card">
     <div class="card-header text-center">
-        @if (!string.IsNullOrEmpty(Model.ProfilePictureUrl))
-        {
-            <img id="profilePicture" class="img-fluid rounded-circle shadow-lg yp-5"
-                 style="width: 200px; height: 200px; object-fit: cover;"
-                 src="@Model.ProfilePictureUrl"
-                 alt="@Model.DisplayName's Profile Picture">
-        }
-        else
-        {
-            <img id="profilePicture" class="img-fluid rounded-circle shadow-lg"
-                 style="width: 200px; height: 200px; object-fit: cover;"
-                 src="https://via.placeholder.com/200?text=Profile"
-                 alt="Default profile picture">
-        }
-        <h1 class="card-title my-3">@Model.DisplayName</h1>
+        <div class="d-flex justify-content-center">
+            <partial name="_Avatar" model="Model" view-data='new ViewDataDictionary(ViewData) { ["AvatarClass"] = "avatar-lg" }' />
+        </div>
+        <h1 class="card-title my-3">@UserModel.HideEmail(Model.DisplayName)</h1>
         @if (!string.IsNullOrEmpty(Model.Bio))
         {
             <p class="card-text">@Model.Bio</p>
@@ -154,7 +143,7 @@
         <div class="d-flex justify-content-between align-items-center">
             <div>
                 <a href="@Url.Action("Index", "Profiles")" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-people me-1"></i> All Profiles
+                    All businesses
                 </a>
             </div>
             <div>
@@ -173,7 +162,4 @@
     </div>
 </div>
 
-@section SidebarLeft
-{
-    @Html.Partial("_UserList", Model.PublicUsers)
-}
+

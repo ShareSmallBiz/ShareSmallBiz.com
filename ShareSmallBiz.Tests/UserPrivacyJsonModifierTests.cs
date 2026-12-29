@@ -138,3 +138,24 @@ public class UserPrivacyJsonModifierTests
         Assert.IsFalse(json.TryGetProperty("profilePicturePreview", out _));
     }
 }
+
+[TestClass]
+public class UserModelDisplayTests
+{
+    [TestMethod]
+    [DataRow("https://example.com/", "https://example.com/")]
+    [DataRow("Wichitasewer.com", "https://wichitasewer.com/")]
+    [DataRow("javascript://example.com/%0aalert(1)", null)]
+    [DataRow("javascript:alert(1)", null)]
+    [DataRow("", null)]
+    public void WebsiteLink_AllowsOnlyWebAddresses(string url, string? expected) =>
+        Assert.AreEqual(expected, new UserModel { WebsiteUrl = url }.WebsiteLink);
+
+    [TestMethod]
+    [DataRow("JonathanRoper", "JR")]
+    [DataRow("wichitasewer", "W")]
+    [DataRow("someone@example.com", "M")]
+    [DataRow("", "M")]
+    public void Initials_NeverExposeAnEmail(string name, string expected) =>
+        Assert.AreEqual(expected, new UserModel { DisplayName = name }.Initials);
+}

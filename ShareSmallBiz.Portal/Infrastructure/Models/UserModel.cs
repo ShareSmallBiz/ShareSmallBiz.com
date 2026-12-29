@@ -142,6 +142,35 @@ public class UserModel
     [System.Text.Json.Serialization.JsonIgnore]
     public string PublicProfilePath => IsEmailLike(UserName) ? "/profiles" : $"/profiles/{UserName}";
     /// <summary>
+    /// One or two letters shown when there is no profile picture: the capitals of the name, or its first letter.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Initials
+    {
+        get
+        {
+            var name = HideEmail(DisplayName);
+            var capitals = name.Where(char.IsUpper).Take(2).ToArray();
+            return capitals.Length == 2 ? new string(capitals) : name.Trim()[..1].ToUpperInvariant();
+        }
+    }
+    /// <summary>
+    /// Website as a safe web link, or null when it is missing or not a web address.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? WebsiteLink
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(WebsiteUrl))
+                return null;
+            var address = WebsiteUrl.Contains("://") ? WebsiteUrl : $"https://{WebsiteUrl}";
+            return Uri.TryCreate(address.Trim(), UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                && uri.Host.Contains('.') ? uri.AbsoluteUri : null;
+        }
+    }
+    /// <summary>
     /// Replaces a name that contains an email address with a neutral one.
     /// </summary>
     public static string HideEmail(string? name) =>

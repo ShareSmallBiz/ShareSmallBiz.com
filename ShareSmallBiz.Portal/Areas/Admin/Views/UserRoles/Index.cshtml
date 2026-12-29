@@ -4,6 +4,8 @@
     ViewData["Title"] = "User Management";
     bool isPending = ViewBag.IsPending;
     int awaitingApproval = ViewBag.AwaitingApproval;
+    // Always the same for people waiting for approval, so leave room for the buttons
+    var extra = isPending ? "d-none" : "";
     var listView = isPending ? "pending" : null;
 }
 
@@ -165,11 +167,11 @@
                         <tr>
                             <th>User</th>
                             <th>Email</th>
-                            <th>Roles</th>
-                            <th>Status</th>
+                            <th class="@extra">Roles</th>
+                            <th class="@extra">Status</th>
                             <th>Last Modified</th>
                             <th>Last Login</th> <!-- Add Header -->
-                            <th>Login Count</th> <!-- Add Header -->
+                            <th class="@extra">Login Count</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -208,14 +210,14 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td>@user.Email</td>
-                                <td>
+                                <td class="text-break">@user.Email</td>
+                                <td class="@extra">
                                     @foreach (var role in user.Roles)
                                     {
                                         <span class="badge bg-primary text-white me-1">@role</span>
                                     }
                                 </td>
-                                <td>
+                                <td class="@extra">
                                     @if (user.IsEmailConfirmed)
                                     {
                                         <span class="badge bg-success text-white">Verified</span>
@@ -235,8 +237,8 @@
                                 <td data-order="@(user.LastLogin?.ToString("s") ?? "0001-01-01T00:00:00")" title="@(user.LastLogin?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")">
                                     @(user.LastLogin?.ToString("MMM dd, yyyy") ?? "Never")
                                 </td>
-                                <td>@user.LoginCount</td>
-                                <td>
+                                <td class="@extra">@user.LoginCount</td>
+                                <td class="text-nowrap">
                                     @if (user.IsEmailConfirmed && !user.IsLockedOut && !user.Roles.Any(r => r is "User" or "Admin"))
                                     {
                                         <form asp-action="Approve" method="post" class="d-inline">

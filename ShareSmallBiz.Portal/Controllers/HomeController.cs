@@ -1,12 +1,21 @@
-using ShareSmallBiz.Portal.Infrastructure.Services;
+﻿using ShareSmallBiz.Portal.Infrastructure.Services;
 
 namespace ShareSmallBiz.Portal.Controllers;
 
-public class HomeController(DiscussionProvider postProvider, ILogger<HomeController> logger) : Controller
+public class HomeController(
+    DiscussionProvider postProvider,
+    UserProvider userProvider,
+    IConfiguration configuration,
+    ILogger<HomeController> logger) : Controller
 {
     public async Task<IActionResult> Index()
     {
-        return View(await postProvider.FeaturedPostsAsync(3));
+        var featured = configuration["FeaturedMember"];
+        return View(new HomeViewModel
+        {
+            Discussions = await postProvider.MostRecentPostsAsync(4),
+            FeaturedMember = string.IsNullOrWhiteSpace(featured) ? null : await userProvider.GetUserByUsernameAsync(featured)
+        });
     }
     public IActionResult ContentModerationPolicy()
     {

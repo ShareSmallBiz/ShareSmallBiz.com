@@ -1,29 +1,78 @@
 ﻿@using ShareSmallBiz.Portal.Infrastructure.Models
 @model IEnumerable<UserModel>
+@{
+    ViewData["Title"] = "Find a small business";
+    ViewData["Description"] = "Browse the small businesses in the ShareSmallBiz community.";
+    var members = Model
+        .OrderByDescending(u => !string.IsNullOrWhiteSpace(u.Bio))
+        .ThenBy(u => u.DisplayName, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+}
 
-<div class="container my-4">
-    <h2 class="mb-4">Members</h2>
-    <div class="list-group">
-        @foreach (var user in Model)
+<div class="py-3">
+    <h1 class="hero-title mb-2">Find a small business</h1>
+    <p class="hero-lead">Hire, partner with, or simply cheer on another member.</p>
+
+    <div class="my-4" style="max-width: 35rem;">
+        <label for="businessSearch" class="form-label fw-bold">Search by name or service</label>
+        <input id="businessSearch" type="search" class="form-control" autocomplete="off">
+    </div>
+    <p id="businessCount" class="text-muted" role="status">@members.Count @(members.Count == 1 ? "business" : "businesses")</p>
+
+    <div class="card-grid" id="businessList">
+        @foreach (var user in members)
         {
-            <a href="@Url.Action("ViewProfile", "Profiles", new { id = user.DisplayName })"
-               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center">
-                    @if (!string.IsNullOrEmpty(user.ProfilePictureUrl))
-                    {
-                        <img class="rounded-circle me-2" style="width: 40px; height: 40px; object-fit: cover;"
-                             src="@user.ProfilePictureUrl" alt="">
-                    }
-                    else
-                    {
-                        <i class="bi bi-person-circle fs-2 me-3"></i>
-                    }
-                    <div>
-                        <h5 class="mb-1">@UserModel.HideEmail(user.DisplayName)</h5>
-                    </div>
+            var name = UserModel.HideEmail(user.DisplayName);
+            <article class="tile">
+                <div class="d-flex align-items-center gap-3">
+                    <partial name="_Avatar" model="user" />
+                    <h2 class="tile-title">
+                        <a class="stretched-link" href="@Url.Action("ViewProfile", "Profiles", new { id = user.DisplayName })">@name</a>
+                    </h2>
                 </div>
-                <span class="badge bg-primary rounded-pill">@user.PostCount @(user.PostCount == 1 ? "Post" : "Posts")</span>
-            </a>
+                @if (string.IsNullOrWhiteSpace(user.Bio))
+                {
+                    <p class="mb-0 flex-grow-1 text-muted">No description yet.</p>
+                }
+                else
+                {
+                    <p class="mb-0 flex-grow-1 text-break">@(user.Bio.Length > 160 ? user.Bio[..160].TrimEnd() + "…" : user.Bio)</p>
+                }
+                @if (user.WebsiteLink is { } website)
+                {
+                    <a class="tile-link align-self-start fw-bold" href="@website" target="_blank" rel="noopener nofollow ugc" aria-label="Visit the website of @name">Visit website</a>
+                }
+            </article>
         }
     </div>
+
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <div class="panel-tint d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
+            <div>
+                <h2 class="h3 mb-1">Your business belongs here</h2>
+                <p class="mb-0">Joining is free. Tell people what you do and where to find you.</p>
+            </div>
+            <a href="/Identity/Account/Register" class="btn btn-cta btn-lg">Join free</a>
+        </div>
+    }
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const cards = Array.from(document.querySelectorAll('#businessList .tile'));
+            const count = document.getElementById('businessCount');
+            document.getElementById('businessSearch').addEventListener('input', function (e) {
+                const text = e.target.value.trim().toLowerCase();
+                let shown = 0;
+                cards.forEach(function (card) {
+                    const match = card.textContent.toLowerCase().includes(text);
+                    card.hidden = !match;
+                    if (match) shown++;
+                });
+                count.textContent = shown === 0 ? 'No businesses match. Try another word.' : shown + (shown === 1 ? ' business' : ' businesses');
+            });
+        })();
+    </script>
+}

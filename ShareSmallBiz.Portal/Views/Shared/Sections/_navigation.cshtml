@@ -52,12 +52,12 @@
 @if (menuItems != null)
 {
     <nav aria-label="Main Navigation" role="navigation">
-        <div class="navbar navbar-expand-lg navbar-dark bg-secondary mb-4">
-            <div class="container-fluid">
+        <div class="navbar navbar-expand-lg navbar-dark site-header">
+            <div class="@(area == "Admin" ? "container-fluid" : "container")">
                 <!-- Logo & Brand -->
-                <a class="navbar-brand d-flex align-items-center" href="/">
-                    <img src="~/img/ShareSmallBiz.png" alt="ShareSmallBiz Logo" class="img-fluid" style="height: 40px;" aria-hidden="true">
-                    <span class="ms-2">ShareSmallBiz</span>
+                <a class="navbar-brand" href="/">
+                    <span class="brand-mark"><img src="~/img/ShareSmallBiz.svg" alt=""></span>
+                    <span>ShareSmallBiz</span>
                 </a>
 
                 <!-- Toggler Button -->
@@ -81,12 +81,6 @@
                                     role = roleElement.GetString();
                                 }
 
-                                string icon = "bi bi-house-door"; // Default icon
-                                if (item.TryGetProperty("icon", out var iconElement))
-                                {
-                                    icon = iconElement.GetString();
-                                }
-
                                 // Check if this item has children (for dropdowns)
                                 bool hasDropdown = item.TryGetProperty("children", out var childrenElement) &&
                                 childrenElement.ValueKind == JsonValueKind.Array &&
@@ -97,7 +91,7 @@
                                 var text = item.GetProperty("text").GetString();
 
                                 // Determine if this item is active
-                                var isActive = currentPath.StartsWith(url, StringComparison.OrdinalIgnoreCase);
+                                var isActive = url.Length > 1 && Context.Request.Path.StartsWithSegments(url.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
 
                                 // Determine if we should show this menu item based on role
                                 bool shouldShow = (role == "anonymous") ||
@@ -113,7 +107,7 @@
                                                href="#" id="dropdown-@text.Replace(" ", "-").ToLower()"
                                                role="button" data-bs-toggle="dropdown"
                                                aria-expanded="false">
-                                                <i class="@icon"></i> @text
+                                                @text
                                             </a>
                                             <ul class="dropdown-menu" aria-labelledby="dropdown-@text.Replace(" ", "-").ToLower()">
                                                 @foreach (var child in childrenElement.EnumerateArray())
@@ -148,7 +142,7 @@
                                     {
                                         <li class="nav-item">
                                             <a class="nav-link @(isActive ? "active" : "")" href="@url">
-                                                <i class="@icon"></i> @text
+                                                @text
                                             </a>
                                         </li>
                                     }
@@ -178,8 +172,8 @@ else
 {
     <!-- Fallback navigation if menu items couldn't be loaded -->
     <nav aria-label="Minimal Navigation" role="navigation">
-        <div class="navbar navbar-expand-lg navbar-dark bg-secondary mb-4">
-            <div class="container-fluid">
+        <div class="navbar navbar-expand-lg navbar-dark site-header">
+            <div class="@(area == "Admin" ? "container-fluid" : "container")">
                 <a class="navbar-brand" href="/">ShareSmallBiz</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                         data-bs-target="#navbarNav5" aria-controls="navbarNav5"

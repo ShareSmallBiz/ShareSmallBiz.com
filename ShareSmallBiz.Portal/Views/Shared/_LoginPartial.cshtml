@@ -15,9 +15,9 @@
                 @if (user.ProfilePictureUrl != null)
                 {
                     <img class="rounded-circle me-2" style="width: 40px; height: 40px; object-fit: cover;"
-                         src="@user.ProfilePictureUrl" alt="User Profile">
+                         src="@user.ProfilePictureUrl" alt="">
                 }
-                <span>Hello, @user.UserName!</span>
+                <span>@user.UserName</span>
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
                 <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index"><i class="bi bi-person-circle"></i> Profile</a></li>
@@ -45,10 +45,10 @@
     else
     {
         <li class="nav-item">
-            <a class="nav-link" id="register" asp-area="Identity" asp-page="/Account/Register"><i class="bi bi-person-plus"></i> Register</a>
+            <a class="nav-link" id="login" asp-area="Identity" asp-page="/Account/Login">Sign in</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" id="login" asp-area="Identity" asp-page="/Account/Login"><i class="bi bi-box-arrow-in-right"></i> Login</a>
+            <a class="btn btn-cta ms-lg-2" id="register" asp-area="Identity" asp-page="/Account/Register">Join free</a>
         </li>
     }
 </ul>

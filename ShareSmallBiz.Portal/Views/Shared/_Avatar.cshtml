@@ -1,0 +1,12 @@
+﻿@using ShareSmallBiz.Portal.Infrastructure.Models
+@model UserModel
+@{
+    var size = ViewData["AvatarClass"] as string;
+}
+<span class="avatar-tile @size" aria-hidden="true">
+    @Model.Initials
+    @if (!string.IsNullOrEmpty(Model.ProfilePictureUrl))
+    {
+        <img src="@Model.ProfilePictureUrl" alt="" onerror="this.remove()">
+    }
+</span>
