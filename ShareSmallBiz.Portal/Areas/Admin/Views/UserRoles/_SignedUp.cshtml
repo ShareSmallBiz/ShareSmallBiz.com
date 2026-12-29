@@ -1,0 +1,13 @@
+@model UserModel
+@if (Model.SignedUpDate is { } signedUp)
+{
+    <span title="@signedUp.ToString("yyyy-MM-dd HH:mm") UTC">@signedUp.ToString("MMM dd, yyyy")</span>
+}
+else if (Model.KnownSince is { } known)
+{
+    <span class="text-muted" title="The exact date wasn't saved. The account already existed on this day.">By @known.ToString("MMM dd, yyyy")</span>
+}
+else
+{
+    <span class="text-muted">Unknown</span>
+}

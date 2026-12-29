@@ -13,6 +13,7 @@ public class SearchServiceTests
 
         var user = TestHelper.CreateUser(displayName: "Jane Smith", visibility: ProfileVisibility.Public);
         context.Users.Add(user);
+        context.UserRoles.Add(new Microsoft.AspNetCore.Identity.IdentityUserRole<string> { UserId = user.Id, RoleId = "user-role" });
 
         context.Posts.Add(TestHelper.CreatePost(user, title: "LinkedIn Marketing Tips", isPublic: true));
         context.Posts.Add(TestHelper.CreatePost(user, title: "Private Finance Strategy", isPublic: false));

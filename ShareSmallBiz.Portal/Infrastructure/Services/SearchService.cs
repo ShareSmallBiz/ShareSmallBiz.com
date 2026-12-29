@@ -64,7 +64,7 @@ public class SearchService(
                     p.Description.ToLower().Contains(lowerQuery) ||
                     p.Content.ToLower().Contains(lowerQuery)))
             .Include(p => p.Author)
-            .Include(p => p.Comments)
+            .Include(p => p.Comments).ThenInclude(c => c.Author)
             .Include(p => p.Likes)
             .Include(p => p.PostCategories)
             .Include(p => p.Media)
@@ -81,7 +81,7 @@ public class SearchService(
     /// </summary>
     private async Task<List<UserModel>> SearchProfilesAsync(string lowerQuery, int pageSize)
     {
-        var profiles = await context.Users
+        var profiles = await (await context.GetApprovedUsersAsync())
             .Where(u => u.ProfileVisibility == Data.Enums.ProfileVisibility.Public &&
                    (u.DisplayName.ToLower().Contains(lowerQuery) ||
                     u.UserName!.ToLower().Contains(lowerQuery) ||

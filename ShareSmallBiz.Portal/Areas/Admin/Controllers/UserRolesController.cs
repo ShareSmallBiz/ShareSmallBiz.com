@@ -12,15 +12,17 @@ public class UserRolesController(
     ShareSmallBizUserContext _context,
     ShareSmallBizUserManager _userManager,
     RoleManager<IdentityRole> _roleManager,
+    UserCleanupService _cleanup,
     IWebHostEnvironment _webHostEnvironment,
     ILogger<UserRolesController> _logger) :
     AdminBaseController(_context, _userManager, _roleManager)
 {
     private const string PendingView = "pending";
+    private const string UnconfirmedView = "unconfirmed";
 
-    /// <summary>Returns to the approval queue when the action started there, otherwise to the full list.</summary>
+    /// <summary>Returns to the approval queue or clean-up list when the action started there, otherwise to the full list.</summary>
     private IActionResult RedirectToList(string? view) =>
-        RedirectToAction("Index", view == PendingView ? new { view } : null);
+        RedirectToAction("Index", view is PendingView or UnconfirmedView ? new { view } : null);
 
     /// <summary>Gives a member the User role, which lets them post.</summary>
     [HttpPost]
@@ -31,25 +33,111 @@ public class UserRolesController(
         if (user == null)
             return NotFound();
 
-        if (!user.EmailConfirmed)
+        var result = await _userManager.ApproveAsync(user);
+        if (!result.Succeeded)
         {
-            TempData["ErrorMessage"] = $"{user.UserName} has not confirmed their email yet.";
+            TempData["ErrorMessage"] = "Could not approve user. " + string.Join(", ", result.Errors.Select(e => e.Description));
             return RedirectToList(view);
-        }
-
-        if (!await _userManager.IsInRoleAsync(user, "User"))
-        {
-            var result = await _userManager.AddToRoleAsync(user, "User");
-            if (!result.Succeeded)
-            {
-                TempData["ErrorMessage"] = "Could not approve user. " + string.Join(", ", result.Errors.Select(e => e.Description));
-                return RedirectToList(view);
-            }
         }
 
         _logger.LogInformation("Admin {Admin} approved user {UserId}", User.Identity?.Name, user.Id);
         TempData["SuccessMessage"] = $"{user.UserName} can now post. They need to sign out and back in.";
         return RedirectToList(view);
+    }
+
+    /// <summary>Approves or locks the ticked accounts, or shows what would be deleted. Ids are comma-separated.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Bulk(string? userIds, string operation, string? view = null)
+    {
+        var ids = SplitIds(userIds);
+        if (ids.Count == 0)
+        {
+            TempData["ErrorMessage"] = "Tick at least one user first.";
+            return RedirectToList(view);
+        }
+
+        if (operation == "delete")
+        {
+            var (delete, keep) = await _cleanup.CheckAsync(ids);
+            return View("ConfirmDelete", new ConfirmDeleteUsersViewModel
+            {
+                Delete = await CreateDatedModelsAsync(delete),
+                Keep = await CreateDatedModelsAsync(keep),
+                ListView = view
+            });
+        }
+
+        if (operation is not ("approve" or "lock"))
+            return BadRequest();
+
+        var done = 0;
+        var skipped = new List<string>();
+        foreach (var id in ids)
+        {
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null)
+                continue;
+
+            // Locking an admin here could shut everyone out; approving a locked account would do nothing.
+            var allowed = operation == "lock"
+                ? !await _userManager.IsInRoleAsync(user, "Admin")
+                : !await _userManager.IsLockedOutAsync(user);
+            var result = !allowed ? null
+                : operation == "lock" ? await _userManager.BlockAsync(user)
+                : await _userManager.ApproveAsync(user);
+
+            if (result?.Succeeded == true)
+                done++;
+            else
+                skipped.Add(user.UserName ?? user.Id);
+        }
+
+        _logger.LogInformation("Admin {Admin} used {Operation} on {Count} users", User.Identity?.Name, operation, done);
+        TempData["SuccessMessage"] = operation == "lock"
+            ? $"Locked: {done}."
+            : $"Approved: {done}. They need to sign out and back in before they can post.";
+        if (skipped.Count > 0)
+        {
+            var reason = operation == "lock" ? "admins can't be locked here" : "locked, or email not confirmed";
+            TempData["ErrorMessage"] = $"Skipped {skipped.Count} ({reason}): {string.Join(", ", skipped.Take(10))}{(skipped.Count > 10 ? " and more" : "")}";
+        }
+        return RedirectToList(view);
+    }
+
+    /// <summary>Deletes the accounts shown on the confirmation page. Ones that are no longer unused stay.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSelected(string? userIds, string? view = null)
+    {
+        var count = await _cleanup.DeleteAsync(SplitIds(userIds), onlyUnconfirmed: view == UnconfirmedView, User.Identity?.Name);
+        TempData["SuccessMessage"] = $"Deleted: {count}.";
+        return RedirectToList(view);
+    }
+
+    // One field instead of one per account, because ASP.NET Core refuses forms with more than 1,024 values.
+    private static List<string> SplitIds(string? userIds) =>
+        (userIds ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
+
+    private async Task<List<UserModel>> CreateDatedModelsAsync(List<ShareSmallBizUser> users)
+    {
+        var firstLogins = await GetFirstLoginsAsync();
+
+        return users.Select(u => new UserModel(u) { KnownSince = GetKnownSince(u, firstLogins) }).ToList();
+    }
+
+    private Task<Dictionary<string, DateTime>> GetFirstLoginsAsync() =>
+        _context.LoginHistories
+            .GroupBy(lh => lh.UserId)
+            .Select(g => new { UserId = g.Key, First = g.Min(lh => lh.LoginTime) })
+            .ToDictionaryAsync(x => x.UserId, x => x.First);
+
+    /// <summary>The earliest date an account is known to have existed, for accounts without a sign-up date.</summary>
+    private static DateTime? GetKnownSince(ShareSmallBizUser user, Dictionary<string, DateTime> firstLogins)
+    {
+        DateTime? changed = user.LastModified == default ? null : user.LastModified;
+        DateTime? login = firstLogins.TryGetValue(user.Id, out var first) ? first : null;
+        return changed < login ? changed : login ?? changed;
     }
 
     private async Task<List<string>> GetUserRoles(ShareSmallBizUser user) =>
@@ -288,16 +376,18 @@ public class UserRolesController(
     {
         var awaitingApproval = await _userManager.GetUsersAwaitingApprovalAsync();
         var isPending = view == PendingView;
-        if (isPending)
+        var neverConfirmed = await _cleanup.GetNeverConfirmedAsync();
+        var isUnconfirmed = view == UnconfirmedView;
+        if (isPending || isUnconfirmed)
         {
-            emailConfirmed = "true";
+            emailConfirmed = isPending ? "true" : "false";
             role = "";
         }
 
-        var users = isPending
-            ? awaitingApproval
+        var users = isPending ? awaitingApproval
+            : isUnconfirmed ? neverConfirmed
             : await _userManager.Users
-                .OrderByDescending(u => u.LastModified)
+                .OrderByDescending(u => u.SignedUpDate ?? u.LastModified)
                 .ToListAsync();
 
         // Fetch login history data efficiently
@@ -312,13 +402,14 @@ public class UserRolesController(
             })
             .ToDictionaryAsync(x => x.UserId);
 
+        var firstLogins = await GetFirstLoginsAsync();
+
         var userModels = new List<UserModel>();
         foreach (var user in users)
         {
             var userModel = await CreateUserModelAsync(user);
 
-            // UserModel shows a missing date as "now", which would put old accounts at the top.
-            userModel.LastModified = user.LastModified;
+            userModel.KnownSince = GetKnownSince(user, firstLogins);
 
             // Populate login history data if available
             if (loginHistories.TryGetValue(user.Id, out var history))
@@ -336,9 +427,8 @@ public class UserRolesController(
         }
 
         // Filter user models based on email confirmation and role
-        if (!string.IsNullOrEmpty(emailConfirmed))
+        if (bool.TryParse(emailConfirmed, out var isConfirmed)) // "all" shows everyone
         {
-            bool isConfirmed = bool.Parse(emailConfirmed);
             userModels = userModels.Where(u => u.IsEmailConfirmed == isConfirmed).ToList();
         }
 
@@ -357,7 +447,8 @@ public class UserRolesController(
         ViewBag.CurrentEmailConfirmed = emailConfirmed;
         ViewBag.CurrentRole = role;
 
-        ViewBag.IsPending = isPending;
+        ViewBag.ListView = isPending || isUnconfirmed ? view : null;
+        ViewBag.NeverConfirmed = neverConfirmed.Count;
         ViewBag.AwaitingApproval = awaitingApproval.Count;
 
         // Add dashboard summary stats for users
@@ -378,7 +469,7 @@ public class UserRolesController(
         if (await _userManager.IsLockedOutAsync(user))
             await _userManager.SetLockoutEndDateAsync(user, null);
         else
-            await _userManager.SetLockoutEndDateAsync(user, DateTime.UtcNow.AddYears(100));
+            await _userManager.BlockAsync(user);
 
         TempData["SuccessMessage"] = await _userManager.IsLockedOutAsync(user)
             ? "User locked successfully."

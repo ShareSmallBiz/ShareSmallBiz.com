@@ -290,9 +290,12 @@ Register a new account. A confirmation email is sent automatically. **No token i
   "password": "SecurePassword1!",
   "displayName": "Jane Smith",
   "firstName": "Jane",
-  "lastName": "Smith"
+  "lastName": "Smith",
+  "turnstileToken": "token from the Turnstile widget"
 }
 ```
+
+`turnstileToken` is needed when the server has Turnstile turned on. Render the widget with the action `signup`. Without a valid token the response is `400`.
 
 **Response `200 OK`:**
 
@@ -704,7 +707,7 @@ Create a new keyword. Duplicate names are silently de-duplicated — the existin
 
 Direct user account operations requiring a JWT. For public profile browsing use the [Profiles endpoints](#7-profiles) instead.
 
-All endpoints require `Authorization: Bearer <token>`.
+All endpoints require `Authorization: Bearer <token>`. Members can change, delete and follow only as themselves; admins can do so for anyone, and only admins can call `POST /api/users/create`. Other calls return `403`. Profiles that are waiting for approval or locked return `404` to everyone but their owner and admins.
 
 ### GET /api/users/all
 

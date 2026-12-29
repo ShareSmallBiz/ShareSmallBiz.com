@@ -37,7 +37,7 @@
                         <input asp-for="Input.Email" class="form-control" autocomplete="email" aria-required="true" />
                         <label asp-for="Input.Email"></label>
                         <span asp-validation-for="Input.Email" class="text-danger"></span>
-                        <strong>User for Login</strong>
+                        <strong>You'll use this to sign in.</strong>
                     </div>
 
                     <!-- Password Input -->
@@ -54,6 +54,13 @@
                         <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
                     </div>
 
+                    @if (Model.TurnstileSiteKey != null)
+                    {
+                        <div class="cf-turnstile mb-3" data-sitekey="@Model.TurnstileSiteKey" data-action="signup" data-size="flexible" data-theme="light"></div>
+                        <noscript><p class="text-danger">Please turn on JavaScript to sign up.</p></noscript>
+                    }
+                    else
+                    {
                     <!-- Captcha Section -->
                     <div class="mb-3">
                         <img src="@Url.Action("GenerateCaptcha", "Captcha")" alt="Captcha Image" id="captchaImage" class="img-fluid mb-2" />
@@ -64,6 +71,7 @@
                         <label asp-for="Input.CaptchaAnswer">What is the answer?</label>
                         <span asp-validation-for="Input.CaptchaAnswer" class="text-danger"></span>
                     </div>
+                    }
 
                     <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
                 </form>
@@ -99,6 +107,10 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    @if (Model.TurnstileSiteKey != null)
+    {
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    }
     <script type="text/javascript">
         function refreshCaptcha() {
             var captchaImage = document.getElementById('captchaImage');

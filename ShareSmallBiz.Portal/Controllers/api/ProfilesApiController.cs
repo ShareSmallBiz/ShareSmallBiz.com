@@ -8,6 +8,15 @@ public class ProfilesApiController(
     UserProvider userProvider,
     ILogger<ProfilesApiController> logger) : ApiControllerBase
 {
+    /// <summary>Finds a profile. One that is waiting for approval or locked looks missing to everyone but its owner and admins.</summary>
+    private async Task<UserModel?> FindVisibleAsync(string slug)
+    {
+        var user = await userProvider.GetUserByUsernameAsync(slug);
+        return user is { IsHidden: true } && !User.IsInRole("Admin") && User.FindFirstValue(ClaimTypes.NameIdentifier) != user.Id
+            ? null
+            : user;
+    }
+
     /// <summary>GET /api/profiles — list all public profiles</summary>
     [HttpGet]
     [AllowAnonymous]
@@ -36,7 +45,7 @@ public class ProfilesApiController(
     [AllowAnonymous]
     public async Task<IActionResult> GetBySlug(string slug)
     {
-        var user = await userProvider.GetUserByUsernameAsync(slug);
+        var user = await FindVisibleAsync(slug);
         if (user is null)
         {
             logger.LogWarning("Profile not found for slug: {Slug}", slug);
@@ -78,7 +87,7 @@ public class ProfilesApiController(
     [AllowAnonymous]
     public async Task<IActionResult> GetFollowers(string slug)
     {
-        var user = await userProvider.GetUserByUsernameAsync(slug);
+        var user = await FindVisibleAsync(slug);
         if (user is null) return NotFound();
 
         var followers = await userProvider.GetFollowersAsync(user.Id);
@@ -90,7 +99,7 @@ public class ProfilesApiController(
     [AllowAnonymous]
     public async Task<IActionResult> GetFollowing(string slug)
     {
-        var user = await userProvider.GetUserByUsernameAsync(slug);
+        var user = await FindVisibleAsync(slug);
         if (user is null) return NotFound();
 
         var following = await userProvider.GetFollowingAsync(user.Id);
@@ -104,7 +113,7 @@ public class ProfilesApiController(
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(currentUserId)) return Unauthorized();
 
-        var target = await userProvider.GetUserByUsernameAsync(slug);
+        var target = await FindVisibleAsync(slug);
         if (target is null) return NotFound();
         if (target.Id == currentUserId) return BadRequest(new { Message = "Cannot follow yourself." });
 
@@ -119,7 +128,7 @@ public class ProfilesApiController(
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(currentUserId)) return Unauthorized();
 
-        var target = await userProvider.GetUserByUsernameAsync(slug);
+        var target = await FindVisibleAsync(slug);
         if (target is null) return NotFound();
 
         var result = await userProvider.UnfollowUserAsync(currentUserId, target.Id);

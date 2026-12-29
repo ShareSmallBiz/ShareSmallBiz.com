@@ -19,7 +19,7 @@ public class AdminUsersController(
         [FromQuery] bool? emailConfirmed,
         [FromQuery] string? role)
     {
-        var users = await userManager.Users.OrderByDescending(u => u.LastModified).ToListAsync();
+        var users = await userManager.Users.OrderByDescending(u => u.SignedUpDate ?? u.LastModified).ToListAsync();
 
         var loginHistories = await context.LoginHistories
             .Where(lh => lh.Success)

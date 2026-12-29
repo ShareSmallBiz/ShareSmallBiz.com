@@ -105,6 +105,9 @@ public class ShareSmallBizUser : IdentityUser, IUserConfirmation<ShareSmallBizUs
     [MaxLength(50)]
     public string? BusinessType { get; set; }
 
+    /// <summary>When the account was created (UTC). Null for accounts older than this field.</summary>
+    public DateTime? SignedUpDate { get; set; } = DateTime.UtcNow;
+
     public DateTime LastModified { get; set; } = DateTime.Now;
     public int FollowerCount { get; set; } = 0; // Denormalized follower count for performance
     public int FollowingCount { get; set; } = 0; // Denormalized following count for performance

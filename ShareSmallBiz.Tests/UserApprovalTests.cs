@@ -58,7 +58,8 @@ public class UserApprovalTests
     private static ShareSmallBizUser NewUser(string id, int day)
     {
         var user = TestHelper.CreateUser(id: id, email: $"{id}@test.com");
-        user.LastModified = new DateTime(2026, 12, day);
+        user.SignedUpDate = new DateTime(2026, 12, day);
+        user.LastModified = new DateTime(2027, 1, 31 - day); // A later change must not affect the order
         return user;
     }
 }

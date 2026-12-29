@@ -161,7 +161,7 @@ public static class SitemapExtensions
             yield break;
         }
 
-        var businessUsers = dbContext.Users
+        var businessUsers = (await dbContext.GetApprovedUsersAsync())
             .Where(u => dbContext.UserRoles.Any(ur => ur.UserId == u.Id && ur.RoleId == businessRoleId))
             .Select(u => new
             {

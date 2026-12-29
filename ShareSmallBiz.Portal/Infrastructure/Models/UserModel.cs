@@ -45,6 +45,7 @@ public class ProfileModel : UserModel
         ProfilePictureUrl = author.ProfilePictureUrl ?? string.Empty; // Handle potential null
         PostCount = author.Posts?.Count ?? 0;
         LikeCount = author.LikeCount;
+        IsHidden = author.IsHidden;
         Posts = author?.Posts ?? [];
 
     }
@@ -241,6 +242,15 @@ public class UserModel
     /// Gets or sets the date and time the user profile was last modified.
     /// </summary>
     public DateTime LastModified { get; set; } = DateTime.Now;
+    /// <summary>When the account was created (UTC), or null for accounts older than this field.</summary>
+    [JsonIgnore]
+    public DateTime? SignedUpDate { get; set; }
+    /// <summary>The earliest sign of an account without a sign-up date; it was created on or before this day.</summary>
+    [JsonIgnore]
+    public DateTime? KnownSince { get; set; }
+    /// <summary>True when only the member and admins may see the profile: not approved yet, or locked by an admin.</summary>
+    [JsonIgnore]
+    public bool IsHidden { get; set; }
     /// <summary>
     /// Gets or sets the date and time of the user's last login.
     /// </summary>
@@ -354,6 +364,7 @@ public class UserModel
         LikeCount = author.LikedPosts?.Count ?? 0;
         IsLockedOut = author.LockoutEnabled && (author.LockoutEnd == null || author.LockoutEnd > DateTime.Now);
         IsEmailConfirmed = author.EmailConfirmed;
+        SignedUpDate = author.SignedUpDate;
         LastModified = author.LastModified != default ? author.LastModified : DateTime.Now;
         ProfileVisibility = author.ProfileVisibility;
         CustomProfileUrl = author.CustomProfileUrl;

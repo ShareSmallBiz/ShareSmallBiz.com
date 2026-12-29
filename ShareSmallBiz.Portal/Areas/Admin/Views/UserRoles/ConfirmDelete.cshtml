@@ -1,0 +1,66 @@
+@model ConfirmDeleteUsersViewModel
+@{
+    ViewData["Title"] = "Delete accounts";
+}
+
+<div class="container-fluid py-4">
+    @if (Model.Delete.Count > 0)
+    {
+        <h1 class="h3">Delete @Model.Delete.Count @(Model.Delete.Count == 1 ? "account" : "accounts")?</h1>
+        <p>This can't be undone. None of these accounts have a role, posts, comments, photos or messages.</p>
+    }
+    else
+    {
+        <h1 class="h3">Nothing to delete</h1>
+    }
+
+    @if (Model.Keep.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <strong>These will be kept</strong> because they have a role or something they posted, uploaded or sent.
+            To remove one, delete it on its own in the user list.
+            <ul class="mb-0">
+                @foreach (var user in Model.Keep)
+                {
+                    <li>@user.UserName (@user.Email)</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="d-flex gap-2 mb-4">
+        @if (Model.Delete.Count > 0)
+        {
+            <form asp-action="DeleteSelected" method="post">
+                <input type="hidden" name="userIds" value="@string.Join(',', Model.Delete.Select(u => u.Id))" />
+                <input type="hidden" name="view" value="@Model.ListView" />
+                <button type="submit" class="btn btn-danger">Delete @Model.Delete.Count @(Model.Delete.Count == 1 ? "account" : "accounts")</button>
+            </form>
+        }
+        <a asp-action="Index" asp-route-view="@Model.ListView" class="btn btn-secondary">Cancel</a>
+    </div>
+
+    @if (Model.Delete.Count > 0)
+    {
+        <div class="card shadow">
+            <div class="card-body table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>User name</th><th>Email</th><th>Email confirmed</th><th>Signed up</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model.Delete)
+                        {
+                            <tr>
+                                <td class="text-break">@user.UserName</td>
+                                <td class="text-break">@user.Email</td>
+                                <td>@(user.IsEmailConfirmed ? "Yes" : "No")</td>
+                                <td><partial name="_SignedUp" model="user" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

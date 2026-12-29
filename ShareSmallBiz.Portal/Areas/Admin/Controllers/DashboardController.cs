@@ -46,8 +46,8 @@ public class DashboardController(
         // Get user registration counts for the last 6 months
         var sixMonthsAgo = DateTime.UtcNow.AddMonths(-6);
         var usersByMonth = await _userManager.Users
-            .Where(u => u.LastModified >= sixMonthsAgo)
-            .GroupBy(u => new { u.LastModified.Year, u.LastModified.Month })
+            .Where(u => (u.SignedUpDate ?? u.LastModified) >= sixMonthsAgo)
+            .GroupBy(u => new { (u.SignedUpDate ?? u.LastModified).Year, (u.SignedUpDate ?? u.LastModified).Month })
             .Select(g => new
             {
                 Year = g.Key.Year,
@@ -184,7 +184,7 @@ public class DashboardController(
     private async Task<List<UserModel>> GetRecentUsersAsync(int count)
     {
         var recentUsers = await _userManager.Users
-            .OrderByDescending(u => u.LastModified)
+            .OrderByDescending(u => u.SignedUpDate ?? u.LastModified)
             .Take(count)
             .ToListAsync();
 

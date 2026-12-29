@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using ShareSmallBiz.Portal.Data.Entities;
+using ShareSmallBiz.Portal.Infrastructure.Services;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -72,7 +73,9 @@ public class AuthController : ControllerBase
 
     [HttpPost("register")]
     [EnableRateLimiting("auth")]
-    public async Task<IActionResult> Register([FromBody] RegisterRequest model)
+    public async Task<IActionResult> Register(
+        [FromBody] RegisterRequest model,
+        [FromServices] TurnstileService turnstile)
     {
         if (model == null
             || string.IsNullOrWhiteSpace(model.DisplayName)
@@ -81,6 +84,9 @@ public class AuthController : ControllerBase
         {
             return BadRequest(new { Message = "Display name, email and password are required" });
         }
+
+        if (turnstile.IsEnabled && !await turnstile.VerifyAsync(model.TurnstileToken, TurnstileService.SignUpAction, HttpContext.RequestAborted))
+            return BadRequest(new { Message = "Please complete the check that you are a person, then try again." });
 
         // Generate a unique slug from display name
         var baseSlug = model.DisplayName.ToLowerInvariant()

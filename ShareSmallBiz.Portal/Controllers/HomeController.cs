@@ -11,10 +11,11 @@ public class HomeController(
     public async Task<IActionResult> Index()
     {
         var featured = configuration["FeaturedMember"];
+        var member = string.IsNullOrWhiteSpace(featured) ? null : await userProvider.GetUserByUsernameAsync(featured);
         return View(new HomeViewModel
         {
             Discussions = await postProvider.MostRecentPostsAsync(4),
-            FeaturedMember = string.IsNullOrWhiteSpace(featured) ? null : await userProvider.GetUserByUsernameAsync(featured)
+            FeaturedMember = member is { IsHidden: false } ? member : null
         });
     }
     public IActionResult ContentModerationPolicy()

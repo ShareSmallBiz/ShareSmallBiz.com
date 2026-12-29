@@ -788,6 +788,9 @@ namespace ShareSmallBiz.Portal.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("SignedUpDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Slug")
                         .HasColumnType("TEXT");
 

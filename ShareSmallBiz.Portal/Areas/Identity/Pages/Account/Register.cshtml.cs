@@ -5,6 +5,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using ShareSmallBiz.Portal.Data.Entities;
+using ShareSmallBiz.Portal.Infrastructure.Services;
 using System;
 using System.Linq;
 using System.Text.Encodings.Web;
@@ -19,13 +20,15 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account
         private readonly IUserEmailStore<ShareSmallBizUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
         private readonly IEmailSender _emailSender;
+        private readonly TurnstileService _turnstile;
 
         public RegisterModel(
             UserManager<ShareSmallBizUser> userManager,
             IUserStore<ShareSmallBizUser> userStore,
             SignInManager<ShareSmallBizUser> signInManager,
             ILogger<RegisterModel> logger,
-            IEmailSender emailSender)
+            IEmailSender emailSender,
+            TurnstileService turnstile)
         {
             _userManager = userManager;
             _userStore = userStore;
@@ -33,12 +36,16 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account
             _signInManager = signInManager;
             _logger = logger;
             _emailSender = emailSender;
+            _turnstile = turnstile;
         }
 
         [BindProperty]
         public InputModel Input { get; set; }
 
         public string ReturnUrl { get; set; }
+
+        /// <summary>The Turnstile site key, or null when the math question is used instead.</summary>
+        public string TurnstileSiteKey => _turnstile.IsEnabled ? _turnstile.SiteKey : null;
 
         public IList<AuthenticationScheme> ExternalLogins { get; set; }
 
@@ -64,8 +71,7 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account
             [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
             public string ConfirmPassword { get; set; }
 
-            // New property for the custom captcha answer.
-            [Required]
+            // Only asked when Turnstile is not set up.
             [Display(Name = "Captcha Answer")]
             public string CaptchaAnswer { get; set; }
         }
@@ -86,18 +92,16 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account
                 return Page();
             }
 
-            // Captcha validation.
-            var sessionCaptcha = HttpContext.Session.GetInt32("CaptchaAnswer");
-            if (sessionCaptcha == null)
+            if (_turnstile.IsEnabled)
             {
-                _logger.LogWarning("Captcha session expired or not found.");
-                ModelState.AddModelError("Input.CaptchaAnswer", "Captcha has expired. Please refresh and try again.");
-                return Page();
+                if (!await _turnstile.VerifyAsync(Request.Form[TurnstileService.FieldName], TurnstileService.SignUpAction, HttpContext.RequestAborted))
+                {
+                    ModelState.AddModelError(string.Empty, "We couldn't confirm that you're a person. Please try again.");
+                    return Page();
+                }
             }
-            if (!int.TryParse(Input.CaptchaAnswer, out int userCaptcha) || userCaptcha != sessionCaptcha)
+            else if (!IsCaptchaAnswerCorrect())
             {
-                _logger.LogWarning("Captcha validation failed. User input: {UserCaptcha}, Expected: {SessionCaptcha}", Input.CaptchaAnswer, sessionCaptcha);
-                ModelState.AddModelError("Input.CaptchaAnswer", "Incorrect captcha answer. Please try again.");
                 return Page();
             }
 
@@ -170,6 +174,25 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account
 
             // If we got this far, something failed, redisplay form.
             return Page();
+        }
+
+        private bool IsCaptchaAnswerCorrect()
+        {
+            var sessionCaptcha = HttpContext.Session.GetInt32("CaptchaAnswer");
+            if (sessionCaptcha == null)
+            {
+                _logger.LogWarning("Captcha session expired or not found.");
+                ModelState.AddModelError("Input.CaptchaAnswer", "Captcha has expired. Please refresh and try again.");
+                return false;
+            }
+            if (!int.TryParse(Input.CaptchaAnswer, out int userCaptcha) || userCaptcha != sessionCaptcha)
+            {
+                _logger.LogWarning("Captcha validation failed. User input: {UserCaptcha}, Expected: {SessionCaptcha}", Input.CaptchaAnswer, sessionCaptcha);
+                ModelState.AddModelError("Input.CaptchaAnswer", "Incorrect captcha answer. Please try again.");
+                return false;
+            }
+
+            return true;
         }
 
         private ShareSmallBizUser CreateUser()

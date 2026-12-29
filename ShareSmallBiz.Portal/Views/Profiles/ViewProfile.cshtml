@@ -36,6 +36,10 @@
     </script>
 }
 
+@if (Model.IsHidden)
+{
+    <div class="alert alert-info">Only you and the ShareSmallBiz team can see this profile until the account is approved.</div>
+}
 <div class="card">
     <div class="card-header text-center">
         <div class="d-flex justify-content-center">

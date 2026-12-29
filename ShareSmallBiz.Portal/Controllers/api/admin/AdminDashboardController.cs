@@ -59,8 +59,8 @@ public class AdminDashboardController(
 
         var sixMonthsAgo = DateTime.UtcNow.AddMonths(-6);
         var byMonth = await userManager.Users
-            .Where(u => u.LastModified >= sixMonthsAgo)
-            .GroupBy(u => new { u.LastModified.Year, u.LastModified.Month })
+            .Where(u => (u.SignedUpDate ?? u.LastModified) >= sixMonthsAgo)
+            .GroupBy(u => new { (u.SignedUpDate ?? u.LastModified).Year, (u.SignedUpDate ?? u.LastModified).Month })
             .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
             .OrderBy(x => x.Year).ThenBy(x => x.Month)
             .ToListAsync();
@@ -127,7 +127,7 @@ public class AdminDashboardController(
     private async Task<List<UserModel>> GetRecentAsync<T>(int count, string type)
     {
         var users = await userManager.Users
-            .OrderByDescending(u => u.LastModified).Take(count).ToListAsync();
+            .OrderByDescending(u => u.SignedUpDate ?? u.LastModified).Take(count).ToListAsync();
         return users.Select(u => new UserModel
         {
             Id = u.Id,

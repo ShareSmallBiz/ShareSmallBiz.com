@@ -13,6 +13,8 @@ public class RegisterRequest
     public string? DisplayName { get; set; }
     public string? FirstName { get; set; }
     public string? LastName { get; set; }
+    /// <summary>Token from the Turnstile widget (action "signup"). Needed when the server has Turnstile turned on.</summary>
+    public string? TurnstileToken { get; set; }
 }
 
 public class ForgotPasswordRequest

@@ -2,11 +2,14 @@
 @model List<UserModel>
 @{
     ViewData["Title"] = "User Management";
-    bool isPending = ViewBag.IsPending;
+    string? listView = ViewBag.ListView;
+    bool isPending = listView == "pending";
+    bool isUnconfirmed = listView == "unconfirmed";
+    bool isAll = listView == null;
+    int neverConfirmed = ViewBag.NeverConfirmed;
     int awaitingApproval = ViewBag.AwaitingApproval;
-    // Always the same for people waiting for approval, so leave room for the buttons
-    var extra = isPending ? "d-none" : "";
-    var listView = isPending ? "pending" : null;
+    // Always the same in the two shorter lists, so leave room for the buttons
+    var extra = isAll ? "" : "d-none";
 }
 
 <div class="container-fluid py-4">
@@ -19,11 +22,16 @@
 
     <ul class="nav nav-tabs mb-4">
         <li class="nav-item">
-            <a class="nav-link @(isPending ? "" : "active")" asp-action="Index">All users</a>
+            <a class="nav-link @(isAll ? "active" : "")" asp-action="Index">All users</a>
         </li>
         <li class="nav-item">
             <a class="nav-link @(isPending ? "active" : "")" asp-action="Index" asp-route-view="pending">
                 Waiting for approval <span class="badge bg-warning text-dark">@awaitingApproval</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(isUnconfirmed ? "active" : "")" asp-action="Index" asp-route-view="unconfirmed">
+                Never confirmed <span class="badge bg-secondary text-white">@neverConfirmed</span>
             </a>
         </li>
     </ul>
@@ -34,6 +42,21 @@
             These people confirmed their email but don't have the User role, so they can't post.
             <strong>Approve</strong> gives them the User role. For spam, lock or delete the account to remove it from this list.
         </p>
+    }
+    else if (isUnconfirmed)
+    {
+        <p>
+            These people signed up more than @ShareSmallBiz.Portal.Infrastructure.Services.UserCleanupService.UnconfirmedDays days ago and never confirmed their email, so they can't sign in.
+            They have no role, posts or messages. It's safe to clear them out; anyone real can sign up again.
+        </p>
+        @if (neverConfirmed > 0)
+        {
+            <form asp-action="Bulk" method="post" class="mb-4">
+                <input type="hidden" name="userIds" value="@string.Join(',', Model.Select(u => u.Id))" />
+                <input type="hidden" name="view" value="@listView" />
+                <button type="submit" name="operation" value="delete" class="btn btn-danger">Review and delete all @neverConfirmed</button>
+            </form>
+        }
     }
     else
     {
@@ -107,11 +130,11 @@
                         @{
                             var isTrue = ViewBag.CurrentEmailConfirmed == "true";
                             var isFalse = ViewBag.CurrentEmailConfirmed == "false";
-                            var isEmpty = string.IsNullOrEmpty(ViewBag.CurrentEmailConfirmed);
+                            var isEveryone = !isTrue && !isFalse;
                         }
                         <option value="true" selected="@isTrue">Verified</option>
                         <option value="false" selected="@isFalse">Unverified</option>
-                        <option value="" selected="@isEmpty">All</option>
+                        <option value="all" selected="@isEveryone">All</option>
                     </select>
                 </div>
                 <div class="col-md-4">
@@ -161,15 +184,27 @@
             </div>
         </div>
         <div class="card-body">
+            <form id="bulkForm" asp-action="Bulk" method="post" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <input type="hidden" name="userIds" id="bulkUserIds" />
+                <input type="hidden" name="view" value="@listView" />
+                <span id="bulkCount" class="me-2" aria-live="polite">0 selected</span>
+                @if (!isUnconfirmed)
+                {
+                    <button type="submit" name="operation" value="approve" class="btn btn-sm btn-success" disabled>Approve</button>
+                    <button type="submit" name="operation" value="lock" class="btn btn-sm btn-warning" disabled>Lock</button>
+                }
+                <button type="submit" name="operation" value="delete" class="btn btn-sm btn-danger" disabled>Delete…</button>
+            </form>
             <div class="table-responsive">
                 <table id="usersTable" class="table table-hover">
                     <thead>
                         <tr>
+                            <th><input type="checkbox" class="form-check-input" id="selectAll" aria-label="Select all users in this list"></th>
                             <th>User</th>
                             <th>Email</th>
                             <th class="@extra">Roles</th>
                             <th class="@extra">Status</th>
-                            <th>Last Modified</th>
+                            <th>Signed up</th>
                             <th>Last Login</th> <!-- Add Header -->
                             <th class="@extra">Login Count</th>
                             <th>Actions</th>
@@ -179,6 +214,7 @@
                         @foreach (var user in Model)
                         {
                             <tr>
+                                <td><input type="checkbox" class="form-check-input user-check" value="@user.Id" aria-label="Select @user.UserName"></td>
                                 <td>
                                     <div class="d-flex align-items-center">
                                         @if (!string.IsNullOrEmpty(user.ProfilePictureUrl))
@@ -231,9 +267,7 @@
                                         <span class="badge bg-danger text-white">Locked</span>
                                     }
                                 </td>
-                                <td data-order="@user.LastModified.ToString("s")" title="@user.LastModified.ToString("yyyy-MM-dd HH:mm:ss")">
-                                    @(user.LastModified == default ? "Unknown" : user.LastModified.ToString("MMM dd, yyyy"))
-                                </td>
+                                <td data-order="@((user.SignedUpDate ?? user.KnownSince ?? default).ToString("s"))"><partial name="_SignedUp" model="user" /></td>
                                 <td data-order="@(user.LastLogin?.ToString("s") ?? "0001-01-01T00:00:00")" title="@(user.LastLogin?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")">
                                     @(user.LastLogin?.ToString("MMM dd, yyyy") ?? "Never")
                                 </td>
@@ -340,8 +374,9 @@
         $(document).ready(function ()
         {
             // Initialize DataTable
-            $('#usersTable').DataTable({
-                order: [[4, 'desc']], // Sort by Last Modified desc by default
+            const table = $('#usersTable').DataTable({
+                order: [[5, 'desc']], // Newest sign-ups first
+                columnDefs: [{ targets: 0, orderable: false, searchable: false }],
                 language: {
                     search: "Search users:",
                     lengthMenu: "Show _MENU_ users per page",
@@ -357,6 +392,34 @@
                 responsive: true,
                 autoWidth: false
             });
+
+            // Ticked users are remembered here, because DataTables keeps only the current page in the document
+            const selected = new Set();
+            function showSelection()
+            {
+                $('#bulkCount').text(selected.size + ' selected');
+                $('#bulkForm button').prop('disabled', selected.size === 0);
+                const matching = table.rows({ search: 'applied' }).nodes().to$().find('.user-check');
+                const ticked = matching.filter(':checked').length;
+                $('#selectAll').prop({ checked: ticked > 0 && ticked === matching.length, indeterminate: ticked > 0 && ticked < matching.length });
+            }
+            $('#usersTable').on('change', '.user-check', function ()
+            {
+                this.checked ? selected.add(this.value) : selected.delete(this.value);
+                showSelection();
+            });
+            $('#selectAll').on('change', function ()
+            {
+                const on = this.checked;
+                table.rows({ search: 'applied' }).nodes().to$().find('.user-check').each(function ()
+                {
+                    this.checked = on;
+                    on ? selected.add(this.value) : selected.delete(this.value);
+                });
+                showSelection();
+            });
+            table.on('search.dt', showSelection);
+            $('#bulkForm').on('submit', function () { $('#bulkUserIds').val([...selected].join(',')); });
 
             // Auto-hide toast after 5 seconds
             setTimeout(function ()

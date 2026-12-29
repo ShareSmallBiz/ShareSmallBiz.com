@@ -106,12 +106,35 @@ public class ShareSmallBizUserManager(
 
         var users = await context.Users
             .Where(u => u.EmailConfirmed && !memberIds.Contains(u.Id))
-            .OrderByDescending(u => u.LastModified)
+            .OrderByDescending(u => u.SignedUpDate ?? u.LastModified)
             .AsNoTracking()
             .ToListAsync();
 
         // SQLite cannot compare DateTimeOffset values, so lockout is checked in memory.
         return users.Where(u => !(u.LockoutEnabled && u.LockoutEnd > DateTimeOffset.UtcNow)).ToList();
+    }
+
+    /// <summary>Gives a member the User role, which lets them post. They must have confirmed their email.</summary>
+    public async Task<IdentityResult> ApproveAsync(ShareSmallBizUser user)
+    {
+        if (!user.EmailConfirmed)
+            return IdentityResult.Failed(new IdentityError { Description = $"{user.UserName} has not confirmed their email yet." });
+
+        return await IsInRoleAsync(user, "User") ? IdentityResult.Success : await AddToRoleAsync(user, "User");
+    }
+
+    /// <summary>Locks an account until an admin unlocks it.</summary>
+    public async Task<IdentityResult> BlockAsync(ShareSmallBizUser user)
+    {
+        // Identity refuses to lock an account that has lockout turned off.
+        if (!user.LockoutEnabled)
+        {
+            var enabled = await SetLockoutEnabledAsync(user, true);
+            if (!enabled.Succeeded)
+                return enabled;
+        }
+
+        return await SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddYears(100));
     }
 
     /// <summary>
@@ -274,7 +297,7 @@ public class UserProvider(
         }
 
         // Efficiently query users in the business role using navigation properties
-        var usersInBusinessRole = await context.Users
+        var usersInBusinessRole = await (await context.GetApprovedUsersAsync())
             .Where(u => u.Email != u.DisplayName) // Filter non-public users
             .Where(u => u.UserRoles.Any(ur => ur.RoleId == businessRoleId))
             .Include(u => u.Posts)
@@ -310,9 +333,8 @@ public class UserProvider(
     // Get followers of a user
     public async Task<List<UserModel>> GetFollowersAsync(string userId)
     {
-        var followers = await context.UserFollows
-            .Where(uf => uf.FollowingId == userId)
-            .Select(uf => uf.Follower)
+        var followers = await (await context.GetApprovedUsersAsync())
+            .Where(u => context.UserFollows.Any(uf => uf.FollowingId == userId && uf.FollowerId == u.Id))
             .AsNoTracking()
             .ToListAsync();
 
@@ -323,9 +345,8 @@ public class UserProvider(
     // Get users a user is following
     public async Task<List<UserModel>> GetFollowingAsync(string userId)
     {
-        var following = await context.UserFollows
-            .Where(uf => uf.FollowerId == userId)
-            .Select(uf => uf.Following)
+        var following = await (await context.GetApprovedUsersAsync())
+            .Where(u => context.UserFollows.Any(uf => uf.FollowerId == userId && uf.FollowingId == u.Id))
             .AsNoTracking()
             .ToListAsync();
 
@@ -348,6 +369,7 @@ public class UserProvider(
         }
 
         var userModel = MapToUserModel(user);
+        userModel.IsHidden = user.UserRoles.Count == 0 || user.IsBlocked();
 
         // Add roles information from the navigation property
         if (user.UserRoles != null)
@@ -438,6 +460,7 @@ public class UserProvider(
         }
 
         var userModel = MapToUserModel(user);
+        userModel.IsHidden = user.UserRoles.Count == 0 || user.IsBlocked();
 
         return userModel;
     }
@@ -627,8 +650,7 @@ public class UserProvider(
                 return false;
             }
 
-            user.ProfileViewCount++;
-            user.LastModified = DateTime.UtcNow;
+            user.ProfileViewCount++; // A visit is not a change, so LastModified stays as it is
             
             // Store view for analytics (optional implementation)
             // context.ProfileViews.Add(new ProfileView 

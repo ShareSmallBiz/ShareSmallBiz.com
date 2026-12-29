@@ -29,9 +29,9 @@ public class ProfilesController : Controller
     {
         var users = await userProvider.GetAllPublicUsersAsync();
         var userModel = await userProvider.GetUserByUsernameAsync(id).ConfigureAwait(false);
-        if (userModel == null)
+        if (userModel == null || (userModel.IsHidden && !CanSeeHidden(userModel)))
         {
-            logger.LogError("Missing Profile:{id}", id);
+            logger.LogWarning("Missing or hidden profile: {id}", id);
             return RedirectToAction("Index");
         }
 
@@ -76,6 +76,9 @@ public class ProfilesController : Controller
         return View(profileModel);
     }
     
+    private bool CanSeeHidden(UserModel profile) =>
+        User.IsInRole("Admin") || User.FindFirstValue(ClaimTypes.NameIdentifier) == profile.Id;
+
     /// <summary>
     /// Checks if the current user has permission to view the specified profile
     /// </summary>
