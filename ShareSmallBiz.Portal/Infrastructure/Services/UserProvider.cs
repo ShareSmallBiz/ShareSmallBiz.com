@@ -123,6 +123,19 @@ public class ShareSmallBizUserManager(
         return await IsInRoleAsync(user, "User") ? IdentityResult.Success : await AddToRoleAsync(user, "User");
     }
 
+    /// <summary>A random password with every kind of character the password rules ask for.</summary>
+    public static string GeneratePassword()
+    {
+        const string chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNOPQRSTUVWXYZ0123456789!@$?_-";
+        while (true)
+        {
+            var password = System.Security.Cryptography.RandomNumberGenerator.GetString(chars, 16);
+            if (password.Any(char.IsLower) && password.Any(char.IsUpper) && password.Any(char.IsDigit)
+                && password.Any(c => !char.IsLetterOrDigit(c)))
+                return password;
+        }
+    }
+
     /// <summary>Deletes an account with its social links, follows and likes. One with comments or messages is kept.</summary>
     public override async Task<IdentityResult> DeleteAsync(ShareSmallBizUser user)
     {

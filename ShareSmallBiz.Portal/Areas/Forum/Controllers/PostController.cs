@@ -204,7 +204,7 @@ namespace ShareSmallBiz.Portal.Areas.Forum.Controllers
                     await CleanupMediaAsync(post);
                 }
 
-                var success = await _postService.DeleteDiscussionAsync(id);
+                var success = await _postService.DeleteDiscussionAsync(id, User);
                 if (!success)
                 {
                     return NotFound();

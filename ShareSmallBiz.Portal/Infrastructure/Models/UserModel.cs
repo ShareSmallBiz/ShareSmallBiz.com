@@ -469,7 +469,7 @@ public class CreateBusinessUserModel : UserModel
     /// <summary>
     /// Gets or sets the company name.
     /// </summary>
-    public string CompanyName { get; set; } = string.Empty;
+    public string? CompanyName { get; set; }
 
     /// <summary>
     /// Gets or sets the business phone number.

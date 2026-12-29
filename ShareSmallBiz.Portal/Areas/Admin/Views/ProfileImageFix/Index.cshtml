@@ -32,7 +32,7 @@
                     <form asp-action="Upload" method="get">
                         <div class="mb-3">
                             <label for="userId" class="form-label">Select User</label>
-                            <select id="userId" name="userId" class="form-select" required>
+                            <select id="userId" name="id" class="form-select" required>
                                 <option value="">-- Select a User --</option>
                                 @foreach (var user in ViewBag.Users)
                                 {

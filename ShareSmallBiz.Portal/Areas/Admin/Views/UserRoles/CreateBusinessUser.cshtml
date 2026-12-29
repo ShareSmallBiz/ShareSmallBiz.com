@@ -73,7 +73,7 @@
                                 <label asp-for="WebsiteUrl" class="form-label">Website URL</label>
                                 <div class="input-group">
                                     <span class="input-group-text">https://</span>
-                                    <input asp-for="WebsiteUrl" class="form-control" placeholder="example.com" />
+                                    <input asp-for="WebsiteUrl" data-val="false" class="form-control" placeholder="example.com" />
                                 </div>
                                 <span asp-validation-for="WebsiteUrl" class="text-danger"></span>
                             </div>
@@ -81,7 +81,7 @@
 
                         <div class="mb-3">
                             <label asp-for="Bio" class="form-label">Biography / Description</label>
-                            <textarea asp-for="Bio" class="form-control" rows="4"></textarea>
+                            <textarea asp-for="Bio" data-val="false" class="form-control" rows="4"></textarea>
                             <span asp-validation-for="Bio" class="text-danger"></span>
                             <div class="form-text">A brief description of the business that will appear on their profile.</div>
                         </div>

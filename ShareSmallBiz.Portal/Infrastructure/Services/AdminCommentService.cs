@@ -44,15 +44,14 @@ public class AdminCommentService
             return null;
         }
 
-        // Create the new comment. Here, we assume that PostComment has a constructor or assignment that accepts a user.
+        // Create the new comment.
         var comment = new PostComment
         {
             PostId = postId,
             Content = content,
             CreatedDate = DateTime.UtcNow,
             ModifiedDate = DateTime.UtcNow,
-            // Here we mimic the pattern in your provided code; adjust as necessary.
-            Author = new ShareSmallBizUser(adminUser)
+            Author = adminUser
         };
 
         _context.PostComments.Add(comment);
@@ -143,6 +142,9 @@ public class AdminCommentService
             return false;
         }
 
+        // Uploads stay in their owner's library; the database refuses the delete while they point to the comment.
+        await _context.Media.Where(m => m.CommentId == commentId)
+            .ExecuteUpdateAsync(u => u.SetProperty(m => m.CommentId, (int?)null));
         _context.PostComments.Remove(comment);
         await _context.SaveChangesAsync();
         return true;

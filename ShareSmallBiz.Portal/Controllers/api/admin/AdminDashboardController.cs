@@ -94,7 +94,7 @@ public class AdminDashboardController(
             TotalDiscussions = total,
             PublicDiscussions = publicCount,
             FeaturedDiscussions = featured,
-            PopularDiscussions = popular.ToDictionary(d => d.Title, d => d.PostViews),
+            PopularDiscussions = popular.GroupBy(d => d.Title).ToDictionary(g => g.Key, g => g.Max(d => d.PostViews)),
             MonthlyDiscussions = BuildMonthlyCounts(byMonth.Select(x => (x.Year, x.Month, x.Count)))
         };
     }
@@ -119,7 +119,7 @@ public class AdminDashboardController(
         return new
         {
             TotalComments = total,
-            MostCommentedDiscussions = mostCommented.ToDictionary(p => p.Title, p => p.CommentCount),
+            MostCommentedDiscussions = mostCommented.GroupBy(p => p.Title).ToDictionary(g => g.Key, g => g.Max(p => p.CommentCount)),
             MonthlyComments = BuildMonthlyCounts(byMonth.Select(x => (x.Year, x.Month, x.Count)))
         };
     }

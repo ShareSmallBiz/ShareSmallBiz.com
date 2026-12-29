@@ -91,10 +91,7 @@ public class DashboardController(
             .Select(d => new { d.Id, d.Title, d.PostViews })
             .ToListAsync();
 
-        var popularDiscussionStats = popularDiscussions
-            .ToDictionary(
-                d => d.Title,
-                d => d.PostViews);
+        var popularDiscussionStats = popularDiscussions.GroupBy(d => d.Title).ToDictionary(g => g.Key, g => g.Max(d => d.PostViews));
 
         // Get discussion counts for the last 6 months
         var sixMonthsAgo = DateTime.UtcNow.AddMonths(-6);
@@ -143,10 +140,7 @@ public class DashboardController(
             .Select(p => new { p.Id, p.Title, CommentCount = p.Comments.Count })
             .ToListAsync();
 
-        var mostCommentedStats = mostCommentedPosts
-            .ToDictionary(
-                p => p.Title,
-                p => p.CommentCount);
+        var mostCommentedStats = mostCommentedPosts.GroupBy(p => p.Title).ToDictionary(g => g.Key, g => g.Max(p => p.CommentCount));
 
         // Get comment counts for the last 6 months
         var sixMonthsAgo = DateTime.UtcNow.AddMonths(-6);

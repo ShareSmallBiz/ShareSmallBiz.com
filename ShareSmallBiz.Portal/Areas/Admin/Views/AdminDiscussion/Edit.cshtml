@@ -33,7 +33,7 @@
 <div class="container mt-4 form-container">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2><i class="bi bi-pencil-square"></i> @ViewData["Title"]</h2>
-        <a asp-area="Forum" asp-controller="Home" asp-action="Index" class="btn btn-secondary">
+        <a asp-action="Index" class="btn btn-secondary">
             <i class="bi bi-arrow-left"></i> Back to Posts
         </a>
     </div>
@@ -46,6 +46,7 @@
     </div>
 
     <form id="postForm" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
         <input type="hidden" asp-for="Id" />
         <!-- Add this after the Published date field and before Tags selection -->
         <div class="mb-3">
@@ -88,14 +89,6 @@
             </div>
             <img id="coverPreview" class="cover-preview" src="@Model.Cover" alt="Cover Image Preview" style="display: @(string.IsNullOrEmpty(Model.Cover) ? "none" : "block");" />
         </div>
-
-        <div class="mb-3">
-            @if (Model.Id > 0) // Only show media manager for existing posts
-            {
-                <partial name="_MediaManager" model="Model" />
-            }
-        </div>
-
 
         <div class="mb-3 form-check">
             <input asp-for="IsPublic" class="form-check-input" />
@@ -156,6 +149,15 @@
             </button>
         </div>
     </form>
+
+    @* Outside the form above: browsers drop forms inside forms, which made these buttons save the post without its later fields. *@
+    @if (Model.Id > 0)
+    {
+        <div class="mt-4">
+            <p class="text-muted small mb-2">Save your changes above before adding or removing media.</p>
+            <partial name="_MediaManager" model="Model" />
+        </div>
+    }
 </div>
 
 <!-- Unsplash Image Picker Modal -->

@@ -118,8 +118,10 @@ public class AdminUsersController(
         if (user is null) return NotFound();
 
         var isLocked = await userManager.IsLockedOutAsync(user);
-        var lockUntil = isLocked ? (DateTimeOffset?)null : DateTimeOffset.UtcNow.AddYears(100);
-        await userManager.SetLockoutEndDateAsync(user, lockUntil);
+        if (isLocked)
+            await userManager.SetLockoutEndDateAsync(user, null);
+        else
+            await userManager.BlockAsync(user);
 
         logger.LogInformation("Admin {Action} user {UserId}", isLocked ? "unlocked" : "locked", userId);
         return Ok(new { Locked = !isLocked });
@@ -178,7 +180,7 @@ public class AdminUsersController(
             LastModified = DateTime.UtcNow
         };
 
-        var password = GenerateSecurePassword();
+        var password = ShareSmallBizUserManager.GeneratePassword();
         var result = await userManager.CreateAsync(user, password);
         if (!result.Succeeded)
             return BadRequest(result.Errors);
@@ -187,13 +189,6 @@ public class AdminUsersController(
 
         logger.LogInformation("Admin created business user {Email}", request.Email);
         return Ok(new { UserId = user.Id, Email = user.Email, TemporaryPassword = password });
-    }
-
-    private static string GenerateSecurePassword()
-    {
-        const string chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNOPQRSTUVWXYZ0123456789!@$?_-";
-        return new string(System.Security.Cryptography.RandomNumberGenerator
-            .GetItems<char>(chars, 16));
     }
 }
 

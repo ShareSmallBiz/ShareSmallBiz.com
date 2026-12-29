@@ -97,7 +97,7 @@ public class DiscussionController(DiscussionProvider discussionProvider) : Contr
     [Authorize]
     public async Task<IActionResult> DeletePost(int id)
     {
-        var result = await discussionProvider.DeleteDiscussionAsync(id);
+        var result = await discussionProvider.DeleteDiscussionAsync(id, User);
         if (!result)
         {
             return NotFound();

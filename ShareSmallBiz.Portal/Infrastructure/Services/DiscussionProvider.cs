@@ -110,6 +110,11 @@ public class DiscussionProvider(
             return null;
         }
 
+        // Admins can post on behalf of someone else.
+        var authorId = userPrincipal.IsInRole("Admin") && !string.IsNullOrEmpty(discussionModel.CreatedID)
+            ? discussionModel.CreatedID
+            : user.Id;
+
         logger.LogInformation("Creating a new discussion with title: {Title}", discussionModel.Title);
         var discussion = new Post
         {
@@ -127,9 +132,10 @@ public class DiscussionProvider(
             Slug = GenerateSlug(discussionModel.Title),
             CreatedDate = DateTime.UtcNow,
             ModifiedDate = DateTime.UtcNow,
-            CreatedID = user.Id,
+            CreatedID = authorId,
             ModifiedID = user.Id,
-            AuthorId = user.Id,
+            AuthorId = authorId,
+            PostCategories = await GetKeywordsAsync(discussionModel.Tags),
         };
 
         context.Posts.Add(discussion);
@@ -138,17 +144,39 @@ public class DiscussionProvider(
     }
 
     /// <inheritdoc/>
-    public async Task<bool> DeleteDiscussionAsync(int id)
+    public async Task<bool> DeleteDiscussionAsync(int id, ClaimsPrincipal userPrincipal)
     {
         logger.LogInformation("Deleting discussion with ID: {id}", id);
         var discussion = await context.Posts.FindAsync(id);
-        if (discussion == null)
+        if (discussion == null || !CanChange(discussion, userPrincipal))
             return false;
 
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        // Uploads stay in their owner's library; the database refuses the delete while they point to the post.
+        await context.Media.Where(m => m.PostId == id || m.Comment!.PostId == id)
+            .ExecuteUpdateAsync(u => u.SetProperty(m => m.PostId, (int?)null).SetProperty(m => m.CommentId, (int?)null));
+        await context.PostComments.Where(c => c.ParentPostId == id)
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.ParentPostId, (int?)null));
         context.Posts.Remove(discussion);
         await context.SaveChangesAsync();
+        await transaction.CommitAsync();
         return true;
     }
+
+    /// <summary>Only the author or an admin may change or delete a post.</summary>
+    private bool CanChange(Post post, ClaimsPrincipal userPrincipal)
+    {
+        var userId = userManager.GetUserId(userPrincipal);
+        if (userPrincipal.IsInRole("Admin") || (userId != null && post.AuthorId == userId))
+            return true;
+
+        logger.LogWarning("User {UserId} may not change post {PostId}.", userId, post.Id);
+        return false;
+    }
+
+    private async Task<List<Keyword>> GetKeywordsAsync(List<string> names, CancellationToken ct = default) =>
+        await context.Keywords.Where(k => names.Contains(k.Name)).ToListAsync(ct);
+
     public async Task<List<DiscussionModel>> GetAllUserDiscussionsAsync(bool onlyPublic = true)
     {
         // Get The Current User Id
@@ -410,27 +438,15 @@ public class DiscussionProvider(
             if (existingPost == null)
                 return false;
 
-            if (string.IsNullOrEmpty(discussionModel?.Creator?.Id))
-            {
-                discussionModel.Creator = new UserModel(user);
-                existingPost.AuthorId = discussionModel.Creator.Id;
-            }
+            if (!CanChange(existingPost, userPrincipal))
+                return false;
 
-            if (discussionModel.Creator != null && string.IsNullOrEmpty(discussionModel.Creator.Id))
+            // The author stays the same unless an admin picked someone else.
+            if (userPrincipal.IsInRole("Admin") && !string.IsNullOrEmpty(discussionModel.Creator?.Id)
+                && existingPost.AuthorId != discussionModel.Creator.Id)
             {
-                discussionModel.Creator.Id = user.Id;
-            }
-            else
-            {
-                existingPost.AuthorId = discussionModel.Creator?.Id ?? user.Id;
-            }
-            if (discussionModel.CreatedID == null || string.IsNullOrEmpty(discussionModel.CreatedID))
-            {
-                discussionModel.CreatedID = user.Id;
-            }
-            else
-            {
-                existingPost.CreatedID = discussionModel.CreatedID;
+                existingPost.AuthorId = discussionModel.Creator.Id;
+                existingPost.CreatedID = discussionModel.Creator.Id;
             }
             existingPost.ModifiedID = user.Id;
 
@@ -449,18 +465,9 @@ public class DiscussionProvider(
 
             existingPost.PostCategories.Clear();
 
-            if (discussionModel.Tags.Count > 0)
-            {
-                foreach (var categoryName in discussionModel.Tags)
-                {
-                    var category = await context.Keywords
-                        .FirstOrDefaultAsync(k => k.Name == categoryName, ct).ConfigureAwait(false);
-                    if (category != null)
-                    {
-                        existingPost.PostCategories.Add(category);
-                    }
-                }
-            }
+            foreach (var keyword in await GetKeywordsAsync(discussionModel.Tags, ct))
+                existingPost.PostCategories.Add(keyword);
+
             context.Posts.Update(existingPost);
             await context.SaveChangesAsync(ct).ConfigureAwait(false);
             return true;

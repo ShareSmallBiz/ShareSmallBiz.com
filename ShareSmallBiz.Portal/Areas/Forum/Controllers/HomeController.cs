@@ -51,7 +51,7 @@ public class HomeController(DiscussionProvider postProvider, ILogger<HomeControl
     [HttpDelete("delete/{id}")]
     public async Task<IActionResult> DeletePost(int id)
     {
-        var result = await postProvider.DeleteDiscussionAsync(id);
+        var result = await postProvider.DeleteDiscussionAsync(id, User);
         return result ? Ok() : NotFound("Post not found or could not be deleted.");
     }
 

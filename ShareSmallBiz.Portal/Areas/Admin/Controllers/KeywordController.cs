@@ -11,6 +11,13 @@ public class KeywordController(KeywordProvider keywordService,
     RoleManager<IdentityRole> _roleManager) : AdminBaseController(_context, _userManager, _roleManager)
 {
 
+    // The post editor keeps its tag list in the session; drop it so changes show up there.
+    private IActionResult RedirectToList()
+    {
+        HttpContext.Session.Remove("CachedKeywordNames");
+        return RedirectToAction(nameof(Index));
+    }
+
     // GET: /Keyword/
     // Lists all keywords.
     public async Task<IActionResult> Index()
@@ -61,7 +68,7 @@ public class KeywordController(KeywordProvider keywordService,
             await keywordService.UpdateKeywordAsync(model.Id, model);
         }
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToList();
     }
 
     // GET: /Keyword/Delete/{id}
@@ -83,7 +90,7 @@ public class KeywordController(KeywordProvider keywordService,
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         await keywordService.DeleteKeywordAsync(id);
-        return RedirectToAction(nameof(Index));
+        return RedirectToList();
     }
 
     // GET: /Keyword/Upload
@@ -101,8 +108,8 @@ public class KeywordController(KeywordProvider keywordService,
     {
         if (file == null || file.Length == 0)
         {
-            ModelState.AddModelError(string.Empty, "Please select a non-empty CSV file to upload.");
-            return PartialView("_UploadPartial");
+            TempData["ErrorMessage"] = "Please select a non-empty CSV file to upload.";
+            return RedirectToList();
         }
 
         try
@@ -135,12 +142,12 @@ public class KeywordController(KeywordProvider keywordService,
         }
         catch (Exception ex)
         {
-            ModelState.AddModelError(string.Empty, $"Error processing file: {ex.Message}");
-            return PartialView("_UploadPartial");
+            TempData["ErrorMessage"] = $"Error processing file: {ex.Message}";
+            return RedirectToList();
         }
 
         // Redirect to Index after processing file
-        return RedirectToAction(nameof(Index));
+        return RedirectToList();
     }
 
 

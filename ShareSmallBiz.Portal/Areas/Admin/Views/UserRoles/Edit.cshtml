@@ -275,7 +275,7 @@
                 </div>
                 <div class="card-body">
                     <div class="mb-2">
-                        <i class="fas fa-file-alt text-gray-500 me-2"></i> <span class="font-weight-bold">@Model.Posts.Count</span> Discussions
+                        <i class="fas fa-file-alt text-gray-500 me-2"></i> <span class="font-weight-bold">@Model.PostCount</span> Discussions
                     </div>
                     <div class="mb-2">
                         <i class="fas fa-thumbs-up text-gray-500 me-2"></i> <span class="font-weight-bold">@Model.LikeCount</span> Likes Given
@@ -313,7 +313,7 @@
             </div>
             <div class="modal-body">
                 <p>Are you sure you want to permanently delete the user <strong>@Model.DisplayName</strong>?</p>
-                <p class="text-danger">This action cannot be undone and will remove all user data, including posts, comments, and other content.</p>
+                <p class="text-danger">This action cannot be undone. Their posts, uploads, social links, follows and likes are deleted too. An account with comments or messages can only be locked.</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

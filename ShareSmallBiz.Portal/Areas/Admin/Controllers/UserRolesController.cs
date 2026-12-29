@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
-using ShareSmallBiz.Portal.Data;
+﻿using ShareSmallBiz.Portal.Data;
 using ShareSmallBiz.Portal.Data.Entities;
 using ShareSmallBiz.Portal.Infrastructure.Services;
 using System.Data;
@@ -191,9 +190,22 @@ public class UserRolesController(
         return userModel;
     }
 
+    /// <summary>Stops admins from shutting themselves out. Another admin can still do it.</summary>
+    private bool IsMe(string userId)
+    {
+        if (userId != _userManager.GetUserId(User))
+            return false;
+
+        TempData["ErrorMessage"] = "You can't delete or lock your own account, or remove your own Admin role. Ask another admin.";
+        return true;
+    }
+
     [HttpPost]
     public async Task<IActionResult> Delete(string userId, string? view = null)
     {
+        if (IsMe(userId))
+            return RedirectToList(view);
+
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
             return NotFound();
@@ -216,15 +228,23 @@ public class UserRolesController(
         if (user == null)
             return NotFound();
 
-        var model = await CreateUserModelAsync(user);
+        return View(await AddAccountDetailsAsync(await CreateUserModelAsync(user), user));
+    }
 
-        // Get available roles for the role dropdown
-        ViewBag.AvailableRoles = _roleManager.Roles
-            .Select(r => new SelectListItem { Value = r.Name, Text = r.Name })
-            .OrderBy(r => r.Text)
-            .ToList();
-
-        return View(model);
+    /// <summary>Fills in what the edit page shows beside the form.</summary>
+    private async Task<UserModel> AddAccountDetailsAsync(UserModel model, ShareSmallBizUser user)
+    {
+        model.Roles = await GetUserRoles(user);
+        model.IsLockedOut = await _userManager.IsLockedOutAsync(user);
+        model.IsEmailConfirmed = user.EmailConfirmed;
+        model.LastModified = user.LastModified;
+        model.PostCount = await _context.Posts.CountAsync(p => p.AuthorId == user.Id);
+        model.LikeCount = await _context.PostLikes.CountAsync(l => l.UserId == user.Id);
+        model.Posts = await _context.Posts.Where(p => p.AuthorId == user.Id)
+            .OrderByDescending(p => p.CreatedDate).Take(3)
+            .Select(p => new DiscussionModel { Id = p.Id, Title = p.Title, CreatedDate = p.CreatedDate })
+            .ToListAsync();
+        return model;
     }
 
     /// <summary>
@@ -253,6 +273,10 @@ public class UserRolesController(
                 _logger.LogWarning("User with ID {UserId} not found", model.Id);
                 return NotFound();
             }
+
+            // The form shows its own message for these; other fields may be blank.
+            if (string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrWhiteSpace(model.UserName))
+                return View(await AddAccountDetailsAsync(model, user));
 
             _logger.LogInformation("Processing edit for user {UserName} ({Email})", user.UserName, user.Email);
 
@@ -341,13 +365,7 @@ public class UserRolesController(
                             ModelState.AddModelError(string.Empty, error.Description);
                         }
 
-                        // Re-populate AvailableRoles for the view
-                        ViewBag.AvailableRoles = _roleManager.Roles
-                            .Select(r => new SelectListItem { Value = r.Name, Text = r.Name })
-                            .OrderBy(r => r.Text)
-                            .ToList();
-
-                        return View(model);
+                        return View(await AddAccountDetailsAsync(model, user));
                     }
 
                     _logger.LogInformation("User {UserId} updated successfully", model.Id);
@@ -358,13 +376,7 @@ public class UserRolesController(
                     _logger.LogError(updateEx, "Error calling UpdateAsync for user {UserId}", model.Id);
                     ModelState.AddModelError(string.Empty, "An error occurred while saving changes: " + updateEx.Message);
 
-                    // Re-populate AvailableRoles for the view
-                    ViewBag.AvailableRoles = _roleManager.Roles
-                        .Select(r => new SelectListItem { Value = r.Name, Text = r.Name })
-                        .OrderBy(r => r.Text)
-                        .ToList();
-
-                    return View(model);
+                    return View(await AddAccountDetailsAsync(model, user));
                 }
             }
             else
@@ -382,12 +394,6 @@ public class UserRolesController(
 
             try
             {
-                // Re-populate AvailableRoles for the view
-                ViewBag.AvailableRoles = _roleManager.Roles
-                    .Select(r => new SelectListItem { Value = r.Name, Text = r.Name })
-                    .OrderBy(r => r.Text)
-                    .ToList();
-
                 return View(model);
             }
             catch
@@ -492,6 +498,9 @@ public class UserRolesController(
     [HttpPost]
     public async Task<IActionResult> LockUnlock(string userId, string? view = null)
     {
+        if (IsMe(userId))
+            return RedirectToList(view);
+
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
             return NotFound();
@@ -515,8 +524,8 @@ public class UserRolesController(
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
         {
-            ViewBag.ErrorMessage = $"User with Id = {userId} cannot be found";
-            return View("NotFound");
+            TempData["ErrorMessage"] = "That user no longer exists.";
+            return RedirectToList(null);
         }
         ViewBag.UserName = user.UserName;
 
@@ -539,22 +548,24 @@ public class UserRolesController(
     {
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
-            return View();
-
-        var roles = await _userManager.GetRolesAsync(user);
-        var removeResult = await _userManager.RemoveFromRolesAsync(user, roles);
-        if (!removeResult.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, "Cannot remove user existing roles");
-            return View(model);
+            TempData["ErrorMessage"] = "That user no longer exists.";
+            return RedirectToList(null);
         }
 
-        var addResult = await _userManager.AddToRolesAsync(user,
-            model.Where(x => x.Selected).Select(y => y.RoleName));
-        if (!addResult.Succeeded)
+        var roles = await _userManager.GetRolesAsync(user);
+        var selected = model.Where(x => x.Selected).Select(x => x.RoleName).ToList();
+        if (roles.Contains("Admin") && !selected.Contains("Admin") && IsMe(userId))
+            return RedirectToAction("Edit", new { userId });
+
+        // Add before removing, so a failure never leaves the user with fewer roles than intended.
+        var result = await _userManager.AddToRolesAsync(user, selected.Except(roles));
+        if (result.Succeeded)
+            result = await _userManager.RemoveFromRolesAsync(user, roles.Except(selected));
+        if (!result.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, "Cannot add selected roles to user");
-            return View(model);
+            TempData["ErrorMessage"] = "Could not update roles. " + string.Join(", ", result.Errors.Select(e => e.Description));
+            return RedirectToAction("Edit", new { userId });
         }
 
         TempData["SuccessMessage"] = "User roles updated successfully.";
@@ -576,6 +587,9 @@ public class UserRolesController(
     [HttpPost]
     public async Task<IActionResult> CreateBusinessUser(CreateBusinessUserModel model)
     {
+        // Optional on this form, although the shared user model requires them.
+        ModelState.Remove(nameof(model.WebsiteUrl));
+        ModelState.Remove(nameof(model.Bio));
         if (!ModelState.IsValid)
             return View(model);
 
@@ -586,7 +600,9 @@ public class UserRolesController(
             Email = model.Email,
             FirstName = model.FirstName,
             LastName = model.LastName,
-            DisplayName = $"{model.FirstName} {model.LastName}",
+            DisplayName = string.IsNullOrWhiteSpace(model.CompanyName) ? $"{model.FirstName} {model.LastName}".Trim() : model.CompanyName.Trim(),
+            PhoneNumber = model.BusinessPhone,
+            SignedUpDate = DateTime.UtcNow,
             Slug = model.Email.ToLower().Replace("@", "-at-"),
             EmailConfirmed = true, // Auto-confirm email to bypass verification
             Bio = model.Bio,
@@ -596,13 +612,13 @@ public class UserRolesController(
 
 
         // Create user with generated password
-        var password = GenerateSecurePassword();
+        var password = ShareSmallBizUserManager.GeneratePassword();
         var result = await _userManager.CreateAsync(user, password);
 
         if (result.Succeeded)
         {
-            // Add user to Business role
-            await _userManager.AddToRoleAsync(user, "Business");
+            // An account an admin creates needs no approval, so it can post right away.
+            await _userManager.AddToRolesAsync(user, ["Business", "User"]);
 
             // Save temporary password to show to admin
             TempData["NewUserPassword"] = password;
@@ -627,22 +643,5 @@ public class UserRolesController(
         ViewBag.Password = TempData["NewUserPassword"];
         ViewBag.Email = TempData["NewUserEmail"];
         return View();
-    }
-
-
-    // Helper method to generate a secure random password
-    private string GenerateSecurePassword()
-    {
-        // Generate a secure random password (16 characters)
-        const string allowedChars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNOPQRSTUVWXYZ0123456789!@$?_-";
-        var random = new Random();
-        var chars = new char[16];
-
-        for (int i = 0; i < 16; i++)
-        {
-            chars[i] = allowedChars[random.Next(0, allowedChars.Length)];
-        }
-
-        return new string(chars);
     }
 }

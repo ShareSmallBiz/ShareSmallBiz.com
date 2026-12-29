@@ -16,10 +16,11 @@ public class RoleManagerController(
     [HttpPost]
     public async Task<IActionResult> AddRole(string roleName)
     {
-        if (roleName != null)
-        {
-            await _roleManager.CreateAsync(new IdentityRole(roleName.Trim()));
-        }
+        var result = await _roleManager.CreateAsync(new IdentityRole((roleName ?? string.Empty).Trim()));
+        if (result.Succeeded)
+            TempData["SuccessMessage"] = "Role added.";
+        else
+            TempData["ErrorMessage"] = string.Join(" ", result.Errors.Select(e => e.Description));
         return RedirectToAction("Index");
     }
 }

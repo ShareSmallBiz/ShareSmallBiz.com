@@ -36,7 +36,8 @@ public class AdminDiscussionController(
         var discussionModel = new AdminDiscussionModel
         {
             Keywords = await GetCachedKeywordNamesAsync(),
-            Users = await GetAllUsersAsync(),
+            AuthorId = userId,
+            Users = await GetAuthorsAsync(userId),
             Media = [],
             AvailableMedia = await GetUserMediaAsync(userId)
         };
@@ -52,7 +53,7 @@ public class AdminDiscussionController(
         {
             // In case of error, also pass cached keywords and users back to the view
             discussionModel.Keywords = await GetCachedKeywordNamesAsync();
-            discussionModel.Users = await GetAllUsersAsync();
+            discussionModel.Users = await GetAuthorsAsync(discussionModel.AuthorId);
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             discussionModel.AvailableMedia = await GetUserMediaAsync(userId);
             return View("Edit", discussionModel);
@@ -81,7 +82,7 @@ public class AdminDiscussionController(
             logger.LogError(ex, "Error creating discussionModel");
             ModelState.AddModelError(string.Empty, "An error occurred while creating the discussionModel.");
             discussionModel.Keywords = await GetCachedKeywordNamesAsync();
-            discussionModel.Users = await GetAllUsersAsync();
+            discussionModel.Users = await GetAuthorsAsync(discussionModel.AuthorId);
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             discussionModel.AvailableMedia = await GetUserMediaAsync(userId);
             return View("Edit", discussionModel);
@@ -136,10 +137,10 @@ public class AdminDiscussionController(
 
             // Pass cached keyword names and all users to the view
             Keywords = await GetCachedKeywordNamesAsync(),
-            Users = await GetAllUsersAsync(),
+            Users = await GetAuthorsAsync(discussionModel.Creator?.Id),
 
             // Add media properties
-            Media = discussionModel.Media ?? [],
+            Media = await GetPostMediaAsync(id),
             AvailableMedia = await GetUserMediaAsync(userId)
         };
 
@@ -154,7 +155,7 @@ public class AdminDiscussionController(
         if (!ModelState.IsValid)
         {
             discussionModel.Keywords = await GetCachedKeywordNamesAsync();
-            discussionModel.Users = await GetAllUsersAsync();
+            discussionModel.Users = await GetAuthorsAsync(discussionModel.AuthorId);
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             discussionModel.AvailableMedia = await GetUserMediaAsync(userId);
             return View(discussionModel);
@@ -187,8 +188,10 @@ public class AdminDiscussionController(
             if (!success)
             {
                 logger.LogError("Error updating discussionModel");
+                ModelState.AddModelError(string.Empty, "The post could not be saved.");
+                discussionModel.Media = await GetPostMediaAsync(discussionModel.Id);
                 discussionModel.Keywords = await GetCachedKeywordNamesAsync();
-                discussionModel.Users = await GetAllUsersAsync();
+                discussionModel.Users = await GetAuthorsAsync(discussionModel.AuthorId);
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 discussionModel.AvailableMedia = await GetUserMediaAsync(userId);
                 return View(discussionModel);
@@ -200,7 +203,7 @@ public class AdminDiscussionController(
             logger.LogError(ex, "Error updating discussionModel");
             ModelState.AddModelError(string.Empty, "An error occurred while updating the discussionModel.");
             discussionModel.Keywords = await GetCachedKeywordNamesAsync();
-            discussionModel.Users = await GetAllUsersAsync();
+            discussionModel.Users = await GetAuthorsAsync(discussionModel.AuthorId);
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             discussionModel.AvailableMedia = await GetUserMediaAsync(userId);
             return View(discussionModel);
@@ -208,13 +211,22 @@ public class AdminDiscussionController(
     }
 
     /// <summary>
-    /// Retrieves all users as UserModel objects for dropdown selection
+    /// Members who can be picked as author. The current author is always listed, or saving would hand the post to someone else.
     /// </summary>
-    private async Task<List<UserModel>> GetAllUsersAsync()
+    private async Task<List<UserModel>> GetAuthorsAsync(string? authorId)
     {
         var users = await userService.GetAllPublicUsersAsync().ConfigureAwait(true);
+        if (!string.IsNullOrEmpty(authorId) && users.All(u => u.Id != authorId)
+            && await userManager.FindByIdAsync(authorId) is { } author)
+        {
+            users.Insert(0, new UserModel { Id = author.Id, UserName = author.UserName ?? string.Empty });
+        }
         return users;
     }
+
+    private async Task<List<MediaModel>> GetPostMediaAsync(int postId) =>
+        (await _context.Media.AsNoTracking().Where(m => m.PostId == postId).ToListAsync())
+            .Select(m => new MediaModel(m)).ToList();
 
     /// <summary>
     /// Retrieves media for a user
@@ -230,7 +242,7 @@ public class AdminDiscussionController(
     {
         if (User.IsInRole("Admin"))
         {
-            return View(await postService.GetAllDiscussionsAsync());
+            return View(await postService.GetAllDiscussionsAsync(onlyPublic: false));
         }
         return View(await postService.GetAllUserDiscussionsAsync());
     }
@@ -263,16 +275,18 @@ public class AdminDiscussionController(
     {
         try
         {
-            var success = await postService.DeleteDiscussionAsync(id);
+            var success = await postService.DeleteDiscussionAsync(id, User);
             if (!success)
             {
                 return NotFound();
             }
+            TempData["SuccessMessage"] = "Post deleted.";
             return RedirectToAction("Index");
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error deleting discussionModel");
+            TempData["ErrorMessage"] = "The post could not be deleted.";
             return RedirectToAction("Index");
         }
     }
@@ -284,39 +298,19 @@ public class AdminDiscussionController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddMedia(int discussionId, int mediaId)
     {
-        var discussionModel = await postService.GetPostByIdAsync(discussionId);
-        if (discussionModel == null)
+        var post = await _context.Posts.FindAsync(discussionId);
+        var media = await _context.Media.FindAsync(mediaId);
+        if (post == null || media == null)
         {
             return NotFound();
         }
 
-        // Get the media item
-        var mediaItem = await _mediaService.GetMediaByIdAsync(mediaId);
-        if (mediaItem == null)
+        media.PostId = discussionId;
+        if (string.IsNullOrEmpty(post.Cover) || post.Cover == new DiscussionModel().Cover)
         {
-            return NotFound();
+            post.Cover = $"/Media/{mediaId}";
         }
-
-        // If this is the first media item, set it as cover
-        if (discussionModel.Media == null || !discussionModel.Media.Any())
-        {
-            discussionModel.Cover = $"/Media/{mediaItem.Id}";
-        }
-
-        // Add media to the discussion
-        if (discussionModel.Media == null)
-        {
-            discussionModel.Media = new List<MediaModel>();
-        }
-
-        // Check if the media is already attached
-        if (!discussionModel.Media.Any(m => m.Id == mediaItem.Id))
-        {
-            discussionModel.Media.Add(mediaItem);
-        }
-
-        // Save changes
-        var success = await postService.UpdatePostAsync(discussionModel, this.User);
+        await _context.SaveChangesAsync();
 
         return RedirectToAction("Edit", new { id = discussionId });
     }
@@ -328,32 +322,23 @@ public class AdminDiscussionController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveMedia(int discussionId, int mediaId)
     {
-        var discussionModel = await postService.GetPostByIdAsync(discussionId);
-        if (discussionModel == null)
+        var post = await _context.Posts.FindAsync(discussionId);
+        var media = await _context.Media.FirstOrDefaultAsync(m => m.Id == mediaId && m.PostId == discussionId);
+        if (post == null || media == null)
         {
             return NotFound();
         }
 
-        // Remove the media
-        if (discussionModel.Media != null)
+        media.PostId = null;
+
+        // If the removed media was the cover, use the first one that is left
+        if (post.Cover == $"/Media/{mediaId}")
         {
-            var mediaToRemove = discussionModel.Media.FirstOrDefault(m => m.Id == mediaId);
-            if (mediaToRemove != null)
-            {
-                discussionModel.Media.Remove(mediaToRemove);
-
-                // If the removed media was the cover, update the cover to the first available media or empty
-                if (discussionModel.Cover == $"/Media/{mediaId}")
-                {
-                    discussionModel.Cover = discussionModel.Media.Any()
-                        ? $"/Media/{discussionModel.Media.First().Id}"
-                        : "";
-                }
-            }
+            var next = await _context.Media.Where(m => m.PostId == discussionId && m.Id != mediaId)
+                .OrderBy(m => m.Id).FirstOrDefaultAsync();
+            post.Cover = next == null ? new DiscussionModel().Cover : $"/Media/{next.Id}";
         }
-
-        // Save changes
-        var success = await postService.UpdatePostAsync(discussionModel, this.User);
+        await _context.SaveChangesAsync();
 
         return RedirectToAction("Edit", new { id = discussionId });
     }
@@ -365,17 +350,14 @@ public class AdminDiscussionController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetCover(int discussionId, int mediaId)
     {
-        var discussionModel = await postService.GetPostByIdAsync(discussionId);
-        if (discussionModel == null)
+        var post = await _context.Posts.FindAsync(discussionId);
+        if (post == null)
         {
             return NotFound();
         }
 
-        // Update the cover
-        discussionModel.Cover = $"/Media/{mediaId}";
-
-        // Save changes
-        var success = await postService.UpdatePostAsync(discussionModel, this.User);
+        post.Cover = $"/Media/{mediaId}";
+        await _context.SaveChangesAsync();
 
         return RedirectToAction("Edit", new { id = discussionId });
     }
