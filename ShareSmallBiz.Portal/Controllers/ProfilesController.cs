@@ -40,8 +40,8 @@ public class ProfilesController : Controller
         {
             if (!string.Equals(id, userModel.CustomProfileUrl, StringComparison.OrdinalIgnoreCase))
             {
-                // Permanent redirect (301) to the custom URL if it exists
-                return RedirectPermanent($"/Profiles/{userModel.CustomProfileUrl}");
+                // Temporary, because browsers remember a permanent one and the address can change
+                return Redirect($"/Profiles/{userModel.CustomProfileUrl}");
             }
         }
         // If no custom URL but the ID doesn't match DisplayName, redirect to canonical URL
@@ -72,10 +72,34 @@ public class ProfilesController : Controller
         {
             await PopulateAnalyticsData(profileModel);
         }
+        else if (currentUserId != null)
+        {
+            profileModel.IsFollowedByMe = await userProvider.CheckFollowingAsync(currentUserId, userModel.Id);
+        }
         
         return View(profileModel);
     }
     
+    /// <summary>Follows or unfollows the person with this account ID, then returns to their profile.</summary>
+    [HttpPost("{id}/follow")]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Follow(string id, bool follow)
+    {
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var profile = await userProvider.GetUserByIdAsync(id);
+        // Following can open a "Connections" profile, so only someone who can already see it may follow.
+        if (profile == null || (profile.IsHidden && !CanSeeHidden(profile)) || !await HasProfileAccessPermissionAsync(profile))
+            return NotFound();
+
+        if (follow)
+            await userProvider.FollowUserAsync(currentUserId, id);
+        else
+            await userProvider.UnfollowUserAsync(currentUserId, id);
+
+        return RedirectToAction(nameof(ViewProfile), new { id = profile.CustomProfileUrl ?? profile.DisplayName });
+    }
+
     private bool CanSeeHidden(UserModel profile) =>
         User.IsInRole("Admin") || User.FindFirstValue(ClaimTypes.NameIdentifier) == profile.Id;
 

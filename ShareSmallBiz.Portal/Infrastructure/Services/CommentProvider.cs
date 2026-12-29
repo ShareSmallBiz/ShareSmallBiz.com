@@ -20,7 +20,7 @@ public class CommentProvider(
         }
 
         var post = await context.Posts.FindAsync(postId);
-        if (post == null)
+        if (post == null || !DiscussionProvider.CanSee(post, userPrincipal))
         {
             logger.LogWarning("Post with ID {PostId} not found.", postId);
             return false;
@@ -98,6 +98,10 @@ public class CommentProvider(
 
     public async Task<List<PostComment>> GetCommentsForPostAsync(int postId)
     {
+        var post = await context.Posts.FindAsync(postId);
+        if (post == null || !DiscussionProvider.CanSee(post, httpContextAccessor.HttpContext?.User))
+            return [];
+
         return await context.PostComments
             .Where(c => c.PostId == postId)
             .Include(c => c.Author)
@@ -110,9 +114,10 @@ public class CommentProvider(
         var comment = await context.PostComments
             .Include(c => c.Author)
             .Include(c => c.Likes)
+            .Include(c => c.Post)
             .FirstOrDefaultAsync(c => c.Id == commentId);
 
-        return comment is null ? null : new PostCommentModel(comment);
+        return comment?.Post is null || !DiscussionProvider.CanSee(comment.Post, httpContextAccessor.HttpContext?.User) ? null : new PostCommentModel(comment);
     }
 
     /// <summary>

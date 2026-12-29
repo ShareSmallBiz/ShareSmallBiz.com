@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Privacy Settings";
     ViewData["ActivePage"] = ManageNavPages.PrivacySettings;
+    var profilePath = "/Profiles/" + Uri.EscapeDataString(Model.CurrentCustomUrl ?? Model.DisplayName ?? Model.UserName);
 }
 
 <h3>@ViewData["Title"]</h3>
@@ -19,8 +20,7 @@
                     <p class="text-muted mb-3">
                         Control who can see your profile on ShareSmallBiz. This affects your public profile accessible
                         at
-                        <a href="@Url.Page("/Profiles/ViewProfile", new { id = Model.UserName })">@Url.Page("/Profiles/ViewProfile",
-                                                        new { id = Model.UserName })</a>
+                        <a href="@profilePath">@HttpContext.Request.Host@profilePath</a>
                     </p>
 
                     <div class="form-group mb-4">
@@ -53,13 +53,13 @@
                     <div class="mb-3">
                         <label asp-for="Input.CustomProfileUrl" class="form-label fw-bold">Custom Profile URL</label>
                         <div class="input-group">
-                            <span class="input-group-text">@Url.Page("/Profiles/")</span>
+                            <span class="input-group-text">@HttpContext.Request.Host/Profiles/</span>
                             <input asp-for="Input.CustomProfileUrl" class="form-control" placeholder="yournamehere" />
                         </div>
                         <span asp-validation-for="Input.CustomProfileUrl" class="text-danger"></span>
                         <div class="form-text">
                             Use only letters, numbers, hyphens, and underscores. No spaces or special characters
-                            allowed.
+                            allowed. Leave it empty to use your username.
                         </div>
                     </div>
                 </div>

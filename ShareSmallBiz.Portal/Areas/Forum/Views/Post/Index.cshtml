@@ -27,6 +27,7 @@
                     <th>Published</th>
                     <th>Public</th>
                     <th>Featured</th>
+                    <th><span class="visually-hidden">Actions</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -42,10 +43,15 @@
                         <td>@post?.Creator?.UserName</td>
                         <td>@post.Published.ToShortDateString()</td>
                         <td>
-                            @post.IsPublic
+                            @(post.IsPublic ? "Yes" : "No")
                         </td>
                         <td>
-                            @post.IsFeatured
+                            @(post.IsFeatured ? "Yes" : "No")
+                        </td>
+                        <td>
+                            <a asp-action="Delete" asp-route-id="@post.Id" class="btn btn-sm btn-outline-danger" aria-label="Delete @post.Title">
+                                <i class="bi bi-trash"></i> Delete
+                            </a>
                         </td>
                     </tr>
                 }
@@ -57,7 +63,7 @@
 @section Scripts {
     <script>
         $(document).ready(function() {
-            $('#postsTable').DataTable();
+            $('#postsTable').DataTable({ columnDefs: [{ targets: -1, orderable: false, searchable: false }] });
         });
     </script>
 }

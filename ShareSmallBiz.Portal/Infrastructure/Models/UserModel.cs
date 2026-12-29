@@ -420,7 +420,7 @@ public class UserModel
     {
         if (author.Posts == null)
             return [];
-        foreach (var post in author.Posts)
+        foreach (var post in author.Posts.Where(p => p.IsPublic))
         {
             Posts.Add(new DiscussionModel()
             {

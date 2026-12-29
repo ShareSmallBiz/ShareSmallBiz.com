@@ -19,6 +19,7 @@ public class PostPermissionTests
     private ShareSmallBizUserContext _context = null!;
     private DiscussionProvider _posts = null!;
     private int _postId;
+    private readonly HttpContextAccessor _http = new();
 
     [TestInitialize]
     public async Task Setup()
@@ -41,7 +42,7 @@ public class PostPermissionTests
             Options.Create(new IdentityOptions()), new PasswordHasher<ShareSmallBizUser>(), [], [],
             new UpperInvariantLookupNormalizer(), new IdentityErrorDescriber(), null!,
             TestHelper.CreateLogger<UserManager<ShareSmallBizUser>>());
-        _posts = new DiscussionProvider(_context, TestHelper.CreateLogger<DiscussionProvider>(), users, new HttpContextAccessor());
+        _posts = new DiscussionProvider(_context, TestHelper.CreateLogger<DiscussionProvider>(), users, _http);
         _postId = (await _posts.CreateDiscussionAsync(Model(0), As("author")))!.Id;
         _context.ChangeTracker.Clear();
     }
@@ -60,6 +61,30 @@ public class PostPermissionTests
         [new Claim(ClaimTypes.NameIdentifier, id), new Claim(ClaimTypes.Role, id == "admin" ? "Admin" : "User")], "test"));
 
     private Task<Post> SavedAsync() => _context.Posts.AsNoTracking().Include(p => p.PostCategories).SingleAsync();
+
+    private async Task<bool> CanOpenAsync(string? id)
+    {
+        _http.HttpContext = new DefaultHttpContext { User = id == null ? new ClaimsPrincipal(new ClaimsIdentity()) : As(id) };
+        return await _posts.GetPostByIdAsync(_postId) != null;
+    }
+
+    [TestMethod]
+    public async Task HiddenPost_IsSeenOnlyByItsAuthorAndAdmins()
+    {
+        Assert.IsTrue(await CanOpenAsync(null));
+
+        var hidden = Model(_postId);
+        hidden.IsPublic = false;
+        Assert.IsTrue(await _posts.UpdatePostAsync(hidden, As("author")));
+
+        Assert.IsFalse(await CanOpenAsync(null));
+        Assert.IsFalse(await CanOpenAsync("other"));
+        Assert.IsFalse(await _posts.DiscussionCommentPostAsync(_postId, "hi", As("other")));
+        Assert.IsTrue(await CanOpenAsync("admin"));
+        Assert.IsTrue(await CanOpenAsync("author"));
+        _http.HttpContext = new DefaultHttpContext { User = As("author") };
+        Assert.AreEqual(1, (await _posts.GetAllUserDiscussionsAsync()).Count);
+    }
 
     [TestMethod]
     public async Task OtherMembers_CannotChangeOrDeleteAPost()

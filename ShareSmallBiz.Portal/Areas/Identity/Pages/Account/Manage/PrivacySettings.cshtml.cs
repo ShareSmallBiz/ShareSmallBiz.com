@@ -54,6 +54,8 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
         [BindProperty]
         public InputModel Input { get; set; }
 
+        public string? CurrentCustomUrl { get; private set; }
+
         /// <summary>
         /// Input model for privacy settings form.
         /// </summary>
@@ -65,7 +67,7 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             [Display(Name = "Custom Profile URL")]
             [RegularExpression(@"^[a-zA-Z0-9\-_]+$", ErrorMessage = "Custom URL can only contain letters, numbers, hyphens, and underscores")]
             [StringLength(50, ErrorMessage = "Custom URL cannot exceed 50 characters")]
-            public string CustomProfileUrl { get; set; }
+            public string? CustomProfileUrl { get; set; }
 
             [Display(Name = "Show Profile View Count")]
             public bool ShowProfileViewCount { get; set; }
@@ -77,6 +79,7 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
 
             UserName = userName;
             DisplayName = user.DisplayName;
+            CurrentCustomUrl = user.CustomProfileUrl;
             ProfileViewCount = user.ProfileViewCount;
 
             Input = new InputModel
@@ -114,7 +117,7 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             }
 
             // Handle custom profile URL
-            if (!string.IsNullOrWhiteSpace(Input.CustomProfileUrl) && Input.CustomProfileUrl != user.CustomProfileUrl)
+            if ((Input.CustomProfileUrl ?? "") != (user.CustomProfileUrl ?? ""))
             {
                 var urlResult = await _userProvider.UpdateCustomProfileUrlAsync(user.Id, Input.CustomProfileUrl);
                 if (!urlResult.Success)

@@ -81,7 +81,7 @@ public class DiscussionProvider(
         logger.LogInformation("User {UserId} adding comment to discussion with ID: {id}", user.Id, id);
 
         var post = await context.Posts.FindAsync(id);
-        if (post == null)
+        if (post == null || !CanSee(post, userPrincipal))
         {
             logger.LogWarning("Discussion with ID {id} not found.", id);
             return false;
@@ -163,6 +163,11 @@ public class DiscussionProvider(
         return true;
     }
 
+    /// <summary>A post that isn't public can be seen only by its author and admins.</summary>
+    internal static bool CanSee(Post post, ClaimsPrincipal? user) =>
+        post.IsPublic || user?.IsInRole("Admin") == true
+            || (post.AuthorId != null && post.AuthorId == user?.FindFirstValue(ClaimTypes.NameIdentifier));
+
     /// <summary>Only the author or an admin may change or delete a post.</summary>
     private bool CanChange(Post post, ClaimsPrincipal userPrincipal)
     {
@@ -177,14 +182,13 @@ public class DiscussionProvider(
     private async Task<List<Keyword>> GetKeywordsAsync(List<string> names, CancellationToken ct = default) =>
         await context.Keywords.Where(k => names.Contains(k.Name)).ToListAsync(ct);
 
-    public async Task<List<DiscussionModel>> GetAllUserDiscussionsAsync(bool onlyPublic = true)
+    /// <summary>The signed-in person's own posts, hidden ones included.</summary>
+    public async Task<List<DiscussionModel>> GetAllUserDiscussionsAsync()
     {
         // Get The Current User Id
         var userId = httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        logger.LogInformation("Retrieving all posts. Only public: {OnlyPublic}", onlyPublic);
         var posts = await context.Posts
-            .Where(p => !onlyPublic || p.IsPublic)
             .Where(p => p.AuthorId == userId)
             .Include(p => p.Author)
             .Include(p => p.PostCategories)
@@ -217,7 +221,7 @@ public class DiscussionProvider(
             .Include(p => p.Comments).ThenInclude(c => c.Author)
             .FirstOrDefaultAsync(p => p.Id == id);
 
-        if (post == null)
+        if (post == null || !CanSee(post, httpContextAccessor.HttpContext?.User))
         {
             return null;
         }
@@ -579,7 +583,7 @@ public class DiscussionProvider(
     {
         var posts = await context.PostSaves
             .AsNoTracking()
-            .Where(ps => ps.UserId == userId)
+            .Where(ps => ps.UserId == userId && (ps.Post.IsPublic || ps.Post.AuthorId == userId))
             .Include(ps => ps.Post).ThenInclude(p => p.Author)
             .Include(ps => ps.Post).ThenInclude(p => p.PostCategories)
             .OrderByDescending(ps => ps.CreatedDate)

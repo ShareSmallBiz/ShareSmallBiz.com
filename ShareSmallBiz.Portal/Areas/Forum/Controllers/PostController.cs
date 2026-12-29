@@ -42,7 +42,7 @@ namespace ShareSmallBiz.Portal.Areas.Forum.Controllers
         {
             if (User.IsInRole("Admin"))
             {
-                return View(await _postService.GetAllDiscussionsAsync());
+                return View(await _postService.GetAllDiscussionsAsync(onlyPublic: false));
             }
             return View(await _postService.GetAllUserDiscussionsAsync());
         }

@@ -12,7 +12,7 @@ public class DiscussionController(DiscussionProvider discussionProvider) : Contr
     [HttpGet]
     public async Task<ActionResult<IEnumerable<DiscussionModel>>> GetAllDiscussions(bool onlyPublic = true)
     {
-        var posts = await discussionProvider.GetAllDiscussionsAsync(onlyPublic);
+        var posts = await discussionProvider.GetAllDiscussionsAsync(onlyPublic || !User.IsInRole("Admin"));
         return Ok(posts);
     }
 

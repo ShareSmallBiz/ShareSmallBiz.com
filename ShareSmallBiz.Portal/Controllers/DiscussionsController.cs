@@ -49,6 +49,8 @@ public class DiscussionsController(ILogger<DiscussionsController> logger, Discus
     public async Task<IActionResult> GetComments(int postId)
     {
         var model = await postProvider.GetPostByIdAsync(postId);
+        if (model == null)
+            return NotFound();
         return PartialView("_CommentsPartial", model.Comments);
     }
 
@@ -64,6 +66,8 @@ public class DiscussionsController(ILogger<DiscussionsController> logger, Discus
         var userPrincipal = HttpContext.User;
         await postProvider.DiscussionCommentPostAsync(id, comment, userPrincipal);
         var model = await postProvider.GetPostByIdAsync(id);
+        if (model == null)
+            return NotFound();
         return PartialView("_CommentsPartial", model.Comments);
     }
 
@@ -79,6 +83,8 @@ public class DiscussionsController(ILogger<DiscussionsController> logger, Discus
         var userPrincipal = HttpContext.User;
         await postProvider.DeleteCommentAsync(id, commentId, userPrincipal, ct).ConfigureAwait(false);
         var model = await postProvider.GetPostByIdAsync(id).ConfigureAwait(false);
+        if (model == null)
+            return NotFound();
         return PartialView("_CommentsPartial", model.Comments);
     }
 
