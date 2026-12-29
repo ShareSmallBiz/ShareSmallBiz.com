@@ -26,6 +26,7 @@ public class ApprovalEmailService(
             <p>Good news: your ShareSmallBiz account is approved, and you can now post.</p>
             <p>If you're already signed in, sign out and back in first.</p>
             <p><a href="{SiteUrl}/Identity/Account/Login">Sign in to ShareSmallBiz</a></p>
+            <p>New here? <a href="{SiteUrl}/Guide">Your guide</a> shows what you can do and how to get started.</p>
             <p>Welcome!<br>ShareSmallBiz</p>
             """);
 

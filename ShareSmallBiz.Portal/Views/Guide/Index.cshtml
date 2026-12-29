@@ -1,0 +1,42 @@
+@using ShareSmallBiz.Portal.Controllers
+@model IReadOnlyList<GuideController.Level>
+@{
+    ViewData["Title"] = "Your guide";
+}
+
+<h1 class="hero-title">Your guide to ShareSmallBiz</h1>
+
+@if (Model.Count == 0)
+{
+    <partial name="_Waiting" />
+}
+else
+{
+    <p class="hero-lead">
+        What you can do here, what you can't, and how to get the most out of it.
+        @if (Model.Count > 1)
+        {
+            <text>Your account has more than one level, so you get a section for each.</text>
+        }
+    </p>
+
+    @if (Model.Count > 1)
+    {
+        <nav aria-label="Guide sections" class="d-flex flex-wrap gap-2 mb-4">
+            @foreach (var level in Model)
+            {
+                <a class="btn btn-outline-primary" href="#@level.Anchor">@level.Title</a>
+            }
+        </nav>
+    }
+
+    @foreach (var level in Model)
+    {
+        <section id="@level.Anchor" aria-labelledby="@level.Anchor-title" class="mb-5">
+            <h2 id="@level.Anchor-title" class="border-bottom pb-2 mb-4">@level.Title guide</h2>
+            <partial name="@level.View" />
+        </section>
+    }
+}
+
+<p>Something not working, or a question this doesn't answer? Email <a href="mailto:support@sharesmallbiz.com">support@sharesmallbiz.com</a>.</p>

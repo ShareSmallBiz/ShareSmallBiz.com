@@ -23,6 +23,8 @@
                 <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index"><i class="bi bi-person-circle"></i> Profile</a></li>
                 <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/ChangePassword"><i class="bi bi-key"></i> Change Password</a></li>
                 <li><a class="dropdown-item" asp-area="Forum" asp-controller="Post" asp-action="MyPosts"><i class="bi bi-chat-dots-fill"></i> My Discussions</a></li>
+                <li><a class="dropdown-item" href="/Media/Library"><i class="bi bi-images"></i> Media Library</a></li>
+                <li><a class="dropdown-item" href="/Guide"><i class="bi bi-book"></i> Your Guide</a></li>
                 @* Add the Admin link if the user is in the admin role *@
                 @if (User.IsInRole("Admin"))
                 {
