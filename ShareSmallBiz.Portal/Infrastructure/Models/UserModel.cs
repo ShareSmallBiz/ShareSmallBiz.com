@@ -153,7 +153,16 @@ public class UserModel
     /// Link to the public profile, or to the member list when the username is an email address.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string PublicProfilePath => IsEmailLike(UserName) ? "/profiles" : $"/profiles/{UserName}";
+    public string PublicProfilePath =>
+        CustomProfileUrl == null && IsEmailLike(UserName) ? "/profiles" : $"/profiles/{ProfileAddress}";
+    /// <summary>
+    /// The last part of the profile's web address: the custom one, else the username, because display names change
+    /// and can hold spaces. An email address is never used.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ProfileAddress =>
+        !string.IsNullOrEmpty(CustomProfileUrl) ? CustomProfileUrl
+        : Uri.EscapeDataString(string.IsNullOrEmpty(UserName) || IsEmailLike(UserName) ? DisplayName : UserName);
     /// <summary>
     /// One or two letters shown when there is no profile picture: the capitals of the name, or its first letter.
     /// </summary>

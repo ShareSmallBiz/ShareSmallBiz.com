@@ -14,6 +14,7 @@ public class UserRolesController(
     UserCleanupService _cleanup,
     ApprovalEmailService _approvalEmail,
     ProfileImageService _profileImages,
+    UserProvider _userProvider,
     IWebHostEnvironment _webHostEnvironment,
     ILogger<UserRolesController> _logger) :
     AdminBaseController(_context, _userManager, _roleManager)
@@ -312,8 +313,14 @@ public class UserRolesController(
             // A blank address is only a mistake when that option is chosen
             ModelState.Remove(nameof(model.ProfilePictureUrl));
             var pictureError = CheckPicture(model);
-            if (badLinks.Count > 0 || badPhone || pictureError != null)
+            var customUrl = string.IsNullOrWhiteSpace(model.CustomProfileUrl) ? null : model.CustomProfileUrl.Trim();
+            ModelState.Remove(nameof(model.CustomProfileUrl));
+            var addressError = customUrl == user.CustomProfileUrl ? null
+                : await _userProvider.CheckCustomProfileUrlAsync(user.Id, customUrl);
+            if (badLinks.Count > 0 || badPhone || pictureError != null || addressError != null)
             {
+                if (addressError != null)
+                    ModelState.AddModelError(nameof(model.CustomProfileUrl), addressError);
                 if (pictureError is { } problem)
                     ModelState.AddModelError(problem.Field, problem.Message);
                 foreach (var link in badLinks)
@@ -414,6 +421,12 @@ public class UserRolesController(
             if (user.PublicPhone != publicPhone)
             {
                 user.PublicPhone = publicPhone;
+                needsUpdate = true;
+            }
+
+            if (user.CustomProfileUrl != customUrl)
+            {
+                user.CustomProfileUrl = customUrl;
                 needsUpdate = true;
             }
 

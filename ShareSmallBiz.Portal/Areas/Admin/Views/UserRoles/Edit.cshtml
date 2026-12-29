@@ -83,6 +83,16 @@
                         </div>
 
                         <div class="mb-3">
+                            <label asp-for="CustomProfileUrl" class="form-label">Custom profile address</label>
+                            <div class="input-group">
+                                <span class="input-group-text">/profiles/</span>
+                                <input asp-for="CustomProfileUrl" class="form-control" placeholder="@Model.UserName" />
+                            </div>
+                            <span asp-validation-for="CustomProfileUrl" class="text-danger"></span>
+                            <div class="form-text">Letters, numbers, hyphens and underscores. Leave blank to use the username.</div>
+                        </div>
+
+                        <div class="mb-3">
                             <label asp-for="WebsiteUrl" class="form-label">Website URL</label>
                             <div class="input-group">
                                 <span class="input-group-text">https://</span>

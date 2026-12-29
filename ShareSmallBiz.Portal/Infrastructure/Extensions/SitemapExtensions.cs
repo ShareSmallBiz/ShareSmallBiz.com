@@ -168,6 +168,7 @@ public static class SitemapExtensions
             .Select(u => new
             {
                 u.UserName,
+                u.CustomProfileUrl,
                 u.Email,
                 u.LastModified
             })
@@ -179,7 +180,7 @@ public static class SitemapExtensions
             if (!string.IsNullOrWhiteSpace(user.UserName) && user.UserName.ToLower() != user.Email.ToLower())
             {
                 yield return new XElement("url",
-                    new XElement("loc", $"{baseUrl}/profiles/{user.UserName}"),
+                    new XElement("loc", $"{baseUrl}/profiles/{user.CustomProfileUrl ?? user.UserName}"),
                     new XElement("lastmod", user.LastModified.ToString("yyyy-MM-dd")),
                     new XElement("changefreq", "monthly"),
                     new XElement("priority", "0.7"));

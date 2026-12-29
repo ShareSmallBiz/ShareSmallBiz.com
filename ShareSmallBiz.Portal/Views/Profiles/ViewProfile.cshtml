@@ -6,9 +6,8 @@
     ViewData["Title"] = "Profile - " + Model.DisplayName;
     
     // Prepare canonical URL for SEO
-    var canonicalUrl = Model.CustomProfileUrl != null
-        ? $"{Context.Request.Scheme}://{Context.Request.Host}/Profiles/{Model.CustomProfileUrl}"
-        : $"{Context.Request.Scheme}://{Context.Request.Host}/Profiles/{Model.DisplayName}";
+    var canonicalUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/profiles/{Model.ProfileAddress}";
+    ViewData["CanonicalUrl"] = canonicalUrl; // the layout writes the link
     
     // Add structured data for SEO
     var structuredData = new
@@ -28,7 +27,6 @@
 }
 
 @section head {
-    <link rel="canonical" href="@canonicalUrl" />
     <meta name="description" content="@(string.IsNullOrEmpty(Model.Bio) ? $"Profile page for {Model.DisplayName} on ShareSmallBiz" : Model.Bio)" />
     
     <script type="application/ld+json">

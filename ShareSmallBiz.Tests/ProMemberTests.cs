@@ -50,6 +50,25 @@ public class ProMemberTests
         (await _provider.GetProMemberOfTheDayAsync(new DateOnly(2027, 1, 1).AddDays(day)))?.Id;
 
     [TestMethod]
+    public async Task ProfileAddress_SurvivesADisplayNameChangeAndCannotBeTakenOver()
+    {
+        Add("wichitasewer", ["business"], u => u.DisplayName = "Wichita Sewer & Drain");
+        Add("copycat", ["business"], u => u.DisplayName = "wichitasewer");
+        Add("mail", ["business"], u => { u.UserName = "me@test.com"; u.DisplayName = "Pat Lee"; });
+
+        var byUsername = await _provider.GetUserByUsernameAsync("WichitaSewer");
+        Assert.AreEqual("wichitasewer", byUsername?.Id);
+        Assert.AreEqual("wichitasewer", byUsername?.ProfileAddress);
+        Assert.AreEqual("wichitasewer", (await _provider.GetUserByUsernameAsync("Wichita Sewer & Drain"))?.Id);
+        Assert.AreEqual("Pat%20Lee", (await _provider.GetUserByUsernameAsync("Pat Lee"))?.ProfileAddress);
+
+        Assert.IsNotNull(await _provider.CheckCustomProfileUrlAsync("copycat", "WichitaSewer"));
+        Assert.IsNotNull(await _provider.CheckCustomProfileUrlAsync("copycat", "has space"));
+        Assert.IsNull(await _provider.CheckCustomProfileUrlAsync("copycat", "copy-cat"));
+        Assert.IsNull(await _provider.CheckCustomProfileUrlAsync("copycat", ""));
+    }
+
+    [TestMethod]
     public async Task MemberOfTheDay_GivesEveryoneATurnAndStaysPutAllDay()
     {
         foreach (var id in new[] { "a", "b", "c" })

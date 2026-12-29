@@ -40,20 +40,12 @@ public class ProfilesController : Controller
             return RedirectToAction("Index");
         }
 
-        // Check if accessing via custom URL or attempt to use custom URL if available
-        if (!string.IsNullOrEmpty(userModel.CustomProfileUrl))
+        // Forwards are temporary, because browsers remember a permanent one and the address can change.
+        // The display name must not forward: older versions sent browsers there permanently, so it would loop.
+        if (!string.Equals(Uri.EscapeDataString(id), userModel.ProfileAddress, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(id, userModel.DisplayName, StringComparison.OrdinalIgnoreCase))
         {
-            if (!string.Equals(id, userModel.CustomProfileUrl, StringComparison.OrdinalIgnoreCase))
-            {
-                // Temporary, because browsers remember a permanent one and the address can change
-                return Redirect($"/Profiles/{userModel.CustomProfileUrl}");
-            }
-        }
-        // If no custom URL but the ID doesn't match DisplayName, redirect to canonical URL
-        else if (!string.Equals(id, userModel.DisplayName, StringComparison.Ordinal))
-        {
-            // Permanent redirect (301) to the correct userModel URL
-            return RedirectPermanent($"/Profiles/{userModel.DisplayName}");
+            return Redirect($"/Profiles/{userModel.ProfileAddress}");
         }
         
         // Track profile view if the viewer is not the profile owner
@@ -96,7 +88,7 @@ public class ProfilesController : Controller
         else
             await userProvider.UnfollowUserAsync(currentUserId, id);
 
-        return RedirectToAction(nameof(ViewProfile), new { id = profile.CustomProfileUrl ?? profile.DisplayName });
+        return Redirect($"/Profiles/{profile.ProfileAddress}");
     }
 
     /// <summary>

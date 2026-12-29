@@ -554,7 +554,7 @@ public class UserProvider(
     // Get user by username with roles
     public async Task<UserModel?> GetUserByUsernameAsync(string username)
     {
-        // A custom address wins, because profile links redirect to it. Then the display name.
+        // A custom address wins, then the username, because those are the profile links. Then the display name.
         var customUrl = username.ToLowerInvariant();
         var user = await context.Users
             .Include(u => u.Posts)
@@ -562,8 +562,9 @@ public class UserProvider(
             .Include(u => u.UserRoles)
             .Include(u => u.SocialLinks)
             .AsNoTracking()
-            .Where(u => u.DisplayName == username || u.CustomProfileUrl!.ToLower() == customUrl)
+            .Where(u => u.DisplayName == username || u.UserName!.ToLower() == customUrl || u.CustomProfileUrl!.ToLower() == customUrl)
             .OrderByDescending(u => u.CustomProfileUrl!.ToLower() == customUrl)
+            .ThenByDescending(u => u.UserName!.ToLower() == customUrl)
             .FirstOrDefaultAsync();
 
         // If not found, try normalized search
@@ -801,6 +802,27 @@ public class UserProvider(
         }
     }
     
+    /// <summary>What is wrong with a custom profile address, or null when this user can have it. Blank is fine.</summary>
+    public async Task<string?> CheckCustomProfileUrlAsync(string userId, string? customUrl)
+    {
+        customUrl = customUrl?.Trim();
+        if (string.IsNullOrEmpty(customUrl))
+            return null;
+
+        if (!Regex.IsMatch(customUrl, @"^[a-zA-Z0-9\-_]+$"))
+            return "Custom URL can only contain letters, numbers, hyphens, and underscores";
+        if (customUrl.Length > 50)
+            return "Custom URL cannot exceed 50 characters";
+
+        // Taken by someone else, as their custom address or as the name their profile already answers to
+        var lowered = customUrl.ToLowerInvariant();
+        return await context.Users
+            .AnyAsync(u => u.Id != userId && (u.CustomProfileUrl!.ToLower() == lowered
+                || u.DisplayName.ToLower() == lowered
+                || u.UserName!.Replace(" ", string.Empty).ToLower() == lowered))
+            ? "This custom URL is already taken by another user" : null;
+    }
+
     /// <summary>
     /// Updates the custom profile URL for a user
     /// </summary>
@@ -811,22 +833,9 @@ public class UserProvider(
     {
         customUrl = string.IsNullOrWhiteSpace(customUrl) ? null : customUrl.Trim();
 
-        // Validate custom URL format (alphanumeric, hyphens, and underscores only)
-        if (customUrl != null && !Regex.IsMatch(customUrl, @"^[a-zA-Z0-9\-_]+$"))
+        if (await CheckCustomProfileUrlAsync(userId, customUrl) is { } problem)
         {
-            return (false, "Custom URL can only contain letters, numbers, hyphens, and underscores");
-        }
-        
-        // Taken by someone else, as their custom address or as the name their profile already answers to
-        var lowered = customUrl?.ToLowerInvariant();
-        bool isUrlTaken = lowered != null && await context.Users
-            .AnyAsync(u => u.Id != userId && (u.CustomProfileUrl!.ToLower() == lowered
-                || u.DisplayName.ToLower() == lowered
-                || u.UserName!.Replace(" ", string.Empty).ToLower() == lowered));
-            
-        if (isUrlTaken)
-        {
-            return (false, "This custom URL is already taken by another user");
+            return (false, problem);
         }
         
         try

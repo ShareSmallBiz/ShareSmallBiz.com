@@ -39,7 +39,7 @@
                     <partial name="_Avatar" model="user" />
                     <div>
                         <h2 class="tile-title">
-                            <a class="stretched-link" href="@Url.Action("ViewProfile", "Profiles", new { id = user.DisplayName })">@name</a>
+                            <a class="stretched-link" href="/profiles/@user.ProfileAddress">@name</a>
                         </h2>
                         <div class="small text-muted">@user.TypeAndCity</div>
                         @if (user.IsPro)

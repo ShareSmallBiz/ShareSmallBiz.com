@@ -12,7 +12,7 @@
     var queryString = request.QueryString;
 
     // Construct the canonical URL based on the current path
-    var canonicalUrl = $"{scheme}://{host}{path}{queryString}";
+    var canonicalUrl = ViewData["CanonicalUrl"] as string ?? $"{scheme}://{host}{path}{queryString}";
 
 
     // Safely retrieve route data values and handle potential nulls
