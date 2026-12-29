@@ -66,7 +66,7 @@
                 <div class="modal-body p-0 d-flex flex-column">
                     <div id="chatContainer" class="flex-grow-1 d-flex flex-column">
                         <!-- Hidden field to store the variant name -->
-                        <span id="chatVariantName" class="d-none">sharesmallbizchat</span>
+                        <span id="chatVariantName" class="d-none">ShareSmallBizChat</span>
 
                         <div id="connectionStatus" class="alert alert-info rounded-0 border-0 mb-0 d-none" role="status"></div>
 
@@ -80,7 +80,7 @@
                                 <div class="spinner-grow spinner-grow-sm me-1" role="status">
                                     <span class="visually-hidden">Loading...</span>
                                 </div>
-                                Bot is typing...
+                                ShareSmallBiz is thinking...
                             </div>
 
                             <!-- Message Input -->
@@ -109,15 +109,17 @@
         // Chat Functionality
         // --------------------
         // Set userName from the provided UserModel
-        let userName = '@Model.UserName';
+        let userName = '@JavaScriptEncoder.Default.Encode(Model.UserName)';
         let configuredChatHubUrl = '@JavaScriptEncoder.Default.Encode(chatHubUrl)';
-        // Always use "sharesmallbizchat" as the variant name
-        let chatVariantName = 'sharesmallbizchat';
-        let streamingBuffer = '';
+        // The stored prompt's exact name on the hub. Any other name gets a general assistant.
+        let chatVariantName = 'ShareSmallBizChat';
         let conversationId = new Date().getTime().toString();
         let connection = null;
-        let streamingTimeoutRef = null;
-        let isFirstChunk = true;
+
+        // The reply being received
+        let replyId = null;
+        let replyText = '';
+        let replyElement = null;
 
         // Remove any HTML tags from input
         function sanitizeInput(input) {
@@ -173,13 +175,13 @@
         }
 
         // Append a new message to the chat
-        function addNewMessage(content, user) {
+        function addNewMessage(content, user, isBot) {
             var sanitizedContent = sanitizeInput(content);
             var chatMessages = document.getElementById('chatMessages');
             var messageRow = document.createElement('div');
             messageRow.classList.add('d-flex', 'mb-3');
 
-            if (user === chatVariantName) {
+            if (isBot) {
                 // Bot message
                 messageRow.classList.add('justify-content-start');
                 messageRow.innerHTML = `
@@ -188,7 +190,7 @@
                             <i class="bi bi-robot"></i>
                         </div>
                         <div class="bg-light rounded p-3" style="max-width: 75%;">
-                            <div class="small text-muted mb-1">${user} · ${new Date().toLocaleTimeString()}</div>
+                            <div class="small text-muted mb-1">${sanitizeInput(user)} · ${new Date().toLocaleTimeString()}</div>
                             <div class="message-content">${parseMarkdown(sanitizedContent)}</div>
                         </div>
                     </div>
@@ -199,7 +201,7 @@
                 messageRow.innerHTML = `
                     <div class="d-flex align-items-start">
                         <div class="bg-primary text-white rounded p-3" style="max-width: 75%;">
-                            <div class="small text-white-50 mb-1">${user} · ${new Date().toLocaleTimeString()}</div>
+                            <div class="small text-white-50 mb-1">${sanitizeInput(user)} · ${new Date().toLocaleTimeString()}</div>
                             <div class="message-content">${parseMarkdown(sanitizedContent)}</div>
                         </div>
                         <div class="rounded-circle bg-warning text-dark p-2 ms-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
@@ -213,40 +215,43 @@
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
-        // Update the last message with new content (for streaming updates)
-        function updateLastMessage(chunk) {
+        function setThinking(thinking) {
+            var indicator = document.getElementById('botTyping');
+            indicator.classList.toggle('d-none', !thinking);
+        }
+
+        // Show a notice that is not part of the conversation, such as an error
+        function addNotice(text) {
+            var notice = document.createElement('div');
+            notice.className = 'alert alert-warning mb-3';
+            notice.setAttribute('role', 'alert');
+            notice.textContent = text;
             var chatMessages = document.getElementById('chatMessages');
-            var lastMessage = chatMessages.lastElementChild;
-            if (lastMessage) {
-                var contentSpan = lastMessage.querySelector('.message-content');
-                if (contentSpan) {
-                    contentSpan.innerHTML += parseMarkdown(sanitizeInput(chunk));
-                }
-            }
+            chatMessages.appendChild(notice);
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
-        // Handle incoming messages from the SignalR hub
-        function handleReceiveMessage(user, messageChunk) {
-            if (user === chatVariantName) {
-                document.getElementById('botTyping').classList.remove('d-none');
-                document.getElementById('botTyping').classList.add('d-flex');
-                streamingBuffer += sanitizeInput(messageChunk);
-                if (streamingTimeoutRef) clearTimeout(streamingTimeoutRef);
-                if (isFirstChunk) {
-                    addNewMessage(messageChunk, user);
-                    isFirstChunk = false;
-                } else {
-                    updateLastMessage(messageChunk);
-                }
-                streamingTimeoutRef = setTimeout(function(){
-                    isFirstChunk = true;
-                    streamingBuffer = '';
-                    document.getElementById('botTyping').classList.add('d-none');
-                    document.getElementById('botTyping').classList.remove('d-flex');
-                }, 1000);
+        // Handle incoming messages. A reply arrives in pieces that share one message ID.
+        function handleReceiveMessage(user, content, conversation, messageId) {
+            if (user !== chatVariantName) {
+                // The connection status bar already covers the hub's "connected" greeting
+                if (messageId && messageId.startsWith('conn-')) return;
+                setThinking(false);
+                addNotice(new DOMParser().parseFromString(content, 'text/html').body.textContent.trim());
+                return;
+            }
+
+            setThinking(false);
+            if (messageId && messageId === replyId) {
+                replyText += content;
+                var chatMessages = document.getElementById('chatMessages');
+                replyElement.innerHTML = parseMarkdown(sanitizeInput(replyText));
+                chatMessages.scrollTop = chatMessages.scrollHeight;
             } else {
-                addNewMessage(messageChunk, user);
+                replyId = messageId;
+                replyText = content;
+                addNewMessage(content, 'ShareSmallBiz', true);
+                replyElement = document.getElementById('chatMessages').lastElementChild.querySelector('.message-content');
             }
         }
 
@@ -304,8 +309,14 @@
             if (userName && chatInputField && chatInputField.value.trim() !== '') {
                 var message = chatInputField.value.trim();
                 if (connection && connection.state === signalR.HubConnectionState.Connected) {
+                    addNewMessage(message, userName, false);
+                    setThinking(true);
                     connection.invoke('SendMessage', userName, message, conversationId, chatVariantName)
-                        .catch(function(err){ console.error(err); });
+                        .catch(function(err){
+                            console.error(err);
+                            addNotice('Your message didn\'t get a reply. Please try again.');
+                        })
+                        .finally(function(){ setThinking(false); });
                 } else {
                     setChatAvailability('Chat is not connected yet.', false, 'alert-warning');
                     return;
