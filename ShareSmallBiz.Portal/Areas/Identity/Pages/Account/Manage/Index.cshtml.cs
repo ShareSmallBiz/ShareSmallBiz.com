@@ -75,6 +75,9 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             public string BusinessType { get; set; }
 
             // Social Links
+            [Display(Name = "YouTube channel")]
+            public string YouTube { get; set; }
+
             [Display(Name = "LinkedIn")]
             public string LinkedIn { get; set; }
 
@@ -135,6 +138,7 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
                 WebsiteUrl = user.WebsiteUrl,
                 City = user.City,
                 BusinessType = user.BusinessType,
+                YouTube = user.SocialLinks.FirstOrDefault(s => s.Platform == "YouTube")?.Url,
                 LinkedIn = user.SocialLinks.FirstOrDefault(s => s.Platform == "LinkedIn")?.Url,
                 Facebook = user.SocialLinks.FirstOrDefault(s => s.Platform == "Facebook")?.Url,
                 Instagram = user.SocialLinks.FirstOrDefault(s => s.Platform == "Instagram")?.Url
@@ -158,6 +162,17 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             if (user == null)
             {
                 return NotFound($"Unable to load user with ID '{userManager.GetUserId(User)}'.");
+            }
+
+            // Only check addresses being changed, so an old bad one doesn't stop other edits
+            foreach (var (site, text) in SocialInputs())
+            {
+                if (!string.IsNullOrWhiteSpace(text) && IsChanged(user, site, text) && SocialSites.Clean(site, text) == null)
+                {
+                    ModelState.AddModelError($"Input.{site}", site == "YouTube"
+                        ? "Enter your channel's address, such as youtube.com/@mybakery. A link to a single video won't work here."
+                        : $"Enter an address on {site}, such as {SocialSites.All.First(s => s.Name == site).Hosts[0]}/mybakery.");
+                }
             }
 
             if (!ModelState.IsValid)
@@ -251,16 +266,13 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
                 user.Keywords = Input.Keywords;
                 updated = true;
             }
-            if ((Input.LinkedIn != null && user.SocialLinks.FirstOrDefault(s => s.Platform == "LinkedIn")?.Url != Input.LinkedIn) ||
-                (Input.Facebook != null && user.SocialLinks.FirstOrDefault(s => s.Platform == "Facebook")?.Url != Input.Facebook) ||
-                (Input.Instagram != null && user.SocialLinks.FirstOrDefault(s => s.Platform == "Instagram")?.Url != Input.Instagram))
+            foreach (var (site, text) in SocialInputs())
             {
-                user.SocialLinks = await userManager.GetUserSocialLinksAsync(user.Id).ConfigureAwait(false);
-                UpdateSocialLink(user.SocialLinks, user.Id, "LinkedIn", Input.LinkedIn);
-                UpdateSocialLink(user.SocialLinks, user.Id, "Facebook", Input.Facebook);
-                UpdateSocialLink(user.SocialLinks, user.Id, "Instagram", Input.Instagram);
-
-                updated = true;
+                if (IsChanged(user, site, text))
+                {
+                    userManager.SetSocialLink(user, site, SocialSites.Clean(site, text));
+                    updated = true;
+                }
             }
 
             // Handle profile picture updates
@@ -307,24 +319,15 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             return RedirectToPage();
         }
 
-        private void UpdateSocialLink(ICollection<SocialLink> socialLinks, string userId, string platform, string newUrl)
-        {
-            var existingLink = socialLinks.FirstOrDefault(s => s.Platform == platform);
-            if (!string.IsNullOrEmpty(newUrl))
-            {
-                if (existingLink == null)
-                {
-                    socialLinks.Add(new SocialLink { UserId = userId, Platform = platform, Url = newUrl });
-                }
-                else if (string.Compare(existingLink.Url, newUrl) != 0)
-                {
-                    existingLink.Url = newUrl;
-                }
-            }
-            else if (existingLink != null)
-            {
-                socialLinks.Remove(existingLink);
-            }
-        }
+        private (string Site, string Text)[] SocialInputs() =>
+        [
+            ("YouTube", Input.YouTube),
+            ("LinkedIn", Input.LinkedIn),
+            ("Facebook", Input.Facebook),
+            ("Instagram", Input.Instagram),
+        ];
+
+        private static bool IsChanged(ShareSmallBizUser user, string site, string text) =>
+            (user.SocialLinks.FirstOrDefault(s => s.Platform == site)?.Url ?? string.Empty) != (text?.Trim() ?? string.Empty);
     }
 }

@@ -208,6 +208,13 @@
         <hr />
 
         <h5>Social Media Links</h5>
+        <p class="text-muted">These show as buttons on your profile. Clear a box to remove its button.</p>
+
+        <div class="mb-3">
+            <label asp-for="Input.YouTube" class="form-label">YouTube channel</label>
+            <input asp-for="Input.YouTube" class="form-control" placeholder="youtube.com/@@mybakery" />
+            <span asp-validation-for="Input.YouTube" class="text-danger"></span>
+        </div>
 
         <div class="mb-3">
             <label asp-for="Input.LinkedIn" class="form-label">LinkedIn</label>

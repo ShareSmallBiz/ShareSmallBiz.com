@@ -58,6 +58,19 @@
         {
             <p class="card-text">@Model.Bio</p>
         }
+        @if (Model.WebsiteLink != null || Model.SocialLinks.Count > 0)
+        {
+            <div class="d-flex flex-wrap justify-content-center gap-2 my-3">
+                @if (Model.WebsiteLink is { } website)
+                {
+                    <a class="btn btn-sm btn-outline-primary" href="@website" target="_blank" rel="noopener nofollow ugc"><i class="bi bi-globe" aria-hidden="true"></i>Website</a>
+                }
+                @foreach (var (site, url) in Model.SocialLinks)
+                {
+                    <a class="btn btn-sm btn-outline-primary" href="@url" target="_blank" rel="noopener nofollow ugc"><i class="bi @site.Icon" aria-hidden="true"></i>@site.Name</a>
+                }
+            </div>
+        }
         
         @if (Model.ShowProfileViewCount)
         {

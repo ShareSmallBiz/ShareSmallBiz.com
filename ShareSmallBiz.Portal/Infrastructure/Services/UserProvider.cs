@@ -43,22 +43,25 @@ public class ShareSmallBizUserManager(
     }
 
     /// <summary>
-    /// Retrieves the social links of a user by their ID.
+    /// Adds, changes or (when the address is blank) removes one of the member's social links. UpdateAsync saves it.
+    /// The member must come from <see cref="GetFullUserAsync"/>, which loads the links.
     /// </summary>
-    /// <param name="userId">The ID of the user.</param>
-    /// <param name="ct">The cancellation token.</param>
-    /// <returns>A list of SocialLink objects.</returns>
-    public async Task<List<SocialLink>> GetUserSocialLinksAsync(string userId, CancellationToken ct = default)
+    public void SetSocialLink(ShareSmallBizUser user, string site, string? url)
     {
-        var socialLinks = await context.SocialLinks
-            .Where(sl => sl.UserId == userId)
-            .AsNoTracking()
-            .ToListAsync(ct)
-            .ConfigureAwait(false);
-
-        logger.LogInformation("Retrieved {Count} social links for user {UserId}.",
-                              socialLinks.Count, userId);
-        return socialLinks ?? [];
+        var link = user.SocialLinks.FirstOrDefault(s => s.Platform == site);
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            if (link != null)
+                context.SocialLinks.Remove(link);
+        }
+        else if (link == null)
+        {
+            user.SocialLinks.Add(new SocialLink { UserId = user.Id, Platform = site, Url = url });
+        }
+        else
+        {
+            link.Url = url;
+        }
     }
 
     /// <summary>
@@ -413,6 +416,7 @@ public class UserProvider(
             .Where(u => u.Email != u.DisplayName) // Filter non-public users
             .Where(u => u.UserRoles.Any(ur => ur.RoleId == businessRoleId))
             .Include(u => u.Posts)
+            .Include(u => u.SocialLinks)
             .AsNoTracking()
             .ToListAsync();
 
@@ -556,6 +560,7 @@ public class UserProvider(
             .Include(u => u.Posts)
             .Include(u => u.LikedPosts)
             .Include(u => u.UserRoles)
+            .Include(u => u.SocialLinks)
             .AsNoTracking()
             .Where(u => u.DisplayName == username || u.CustomProfileUrl!.ToLower() == customUrl)
             .OrderByDescending(u => u.CustomProfileUrl!.ToLower() == customUrl)
@@ -570,6 +575,7 @@ public class UserProvider(
                 .Include(u => u.Posts)
                 .Include(u => u.LikedPosts)
                 .Include(u => u.UserRoles)
+                .Include(u => u.SocialLinks)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u =>
                     u.UserName.Replace(" ", string.Empty).ToLower() == normalizedInput);

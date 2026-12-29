@@ -60,9 +60,19 @@
                 {
                     <p class="mb-0 flex-grow-1 text-break">@(user.Bio.Length > 160 ? user.Bio[..160].TrimEnd() + "…" : user.Bio)</p>
                 }
-                @if (user.WebsiteLink is { } website)
+                @{ var youTube = user.SocialLinks.FirstOrDefault(l => l.Site.Name == "YouTube").Url; }
+                @if (user.WebsiteLink != null || youTube != null)
                 {
-                    <a class="tile-link align-self-start fw-bold" href="@website" target="_blank" rel="noopener nofollow ugc" aria-label="Visit the website of @name">Visit website</a>
+                    <div class="d-flex flex-wrap gap-3">
+                        @if (user.WebsiteLink is { } website)
+                        {
+                            <a class="tile-link fw-bold" href="@website" target="_blank" rel="noopener nofollow ugc" aria-label="Visit the website of @name">Visit website</a>
+                        }
+                        @if (youTube != null)
+                        {
+                            <a class="tile-link fw-bold" href="@youTube" target="_blank" rel="noopener nofollow ugc" aria-label="Watch @name on YouTube"><i class="bi bi-youtube me-1" aria-hidden="true"></i>YouTube</a>
+                        }
+                    </div>
                 }
             </article>
         }

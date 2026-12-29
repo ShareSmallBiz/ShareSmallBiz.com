@@ -47,6 +47,7 @@ public class ProfileModel : UserModel
         LikeCount = author.LikeCount;
         IsHidden = author.IsHidden;
         IsPro = author.IsPro;
+        SocialLinks = author.SocialLinks;
         ProfileVisibility = author.ProfileVisibility;
         ViewerHasAccess = author.ViewerHasAccess;
         CustomProfileUrl = author.CustomProfileUrl;
@@ -265,6 +266,9 @@ public class UserModel
     /// <summary>True for Pro members, who get a badge and come first in the directory.</summary>
     [JsonIgnore]
     public bool IsPro { get; set; }
+    /// <summary>The member's links to social sites, leaving out saved ones that are not real addresses on that site.</summary>
+    [JsonIgnore]
+    public List<(SocialSites.Site Site, string Url)> SocialLinks { get; set; } = [];
     /// <summary>
     /// Gets or sets the date and time of the user's last login.
     /// </summary>
@@ -400,6 +404,11 @@ public class UserModel
         {
             DisplayName = UserName; // Fallback to username if display name is not set
         }
+
+        SocialLinks = [.. SocialSites.All
+            .Select(site => (Site: site, Url: SocialSites.Clean(site.Name, author.SocialLinks?.FirstOrDefault(l => l.Platform == site.Name)?.Url)))
+            .Where(link => link.Url != null)
+            .Select(link => (link.Site, link.Url!))];
 
         if (author.Posts != null)
         {
