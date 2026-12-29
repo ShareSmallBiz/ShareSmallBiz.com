@@ -58,9 +58,13 @@
         {
             <p class="card-text">@Model.Bio</p>
         }
-        @if (Model.WebsiteLink != null || Model.SocialLinks.Count > 0)
+        @if (Model.PublicPhone != null || Model.WebsiteLink != null || Model.SocialLinks.Count > 0)
         {
             <div class="d-flex flex-wrap justify-content-center gap-2 my-3">
+                @if (ShareSmallBiz.Portal.Data.Entities.PublicPhoneNumber.Link(Model.PublicPhone) is { } call)
+                {
+                    <a class="btn btn-sm btn-primary" href="@call"><i class="bi bi-telephone-fill" aria-hidden="true"></i>Call @Model.PublicPhone</a>
+                }
                 @if (Model.WebsiteLink is { } website)
                 {
                     <a class="btn btn-sm btn-outline-primary" href="@website" target="_blank" rel="noopener nofollow ugc"><i class="bi bi-globe" aria-hidden="true"></i>Website</a>

@@ -67,6 +67,9 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             [Display(Name = "Website")]
             public string WebsiteUrl { get; set; }
 
+            [Display(Name = "Public phone number")]
+            public string PublicPhone { get; set; }
+
             [MaxLength(100)]
             [Display(Name = "City")]
             public string City { get; set; }
@@ -136,6 +139,7 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
                 Keywords = user.Keywords,
                 Bio = user.Bio,
                 WebsiteUrl = user.WebsiteUrl,
+                PublicPhone = user.PublicPhone,
                 City = user.City,
                 BusinessType = user.BusinessType,
                 YouTube = user.SocialLinks.FirstOrDefault(s => s.Platform == "YouTube")?.Url,
@@ -169,11 +173,12 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             {
                 if (!string.IsNullOrWhiteSpace(text) && IsChanged(user, site, text) && SocialSites.Clean(site, text) == null)
                 {
-                    ModelState.AddModelError($"Input.{site}", site == "YouTube"
-                        ? "Enter your channel's address, such as youtube.com/@mybakery. A link to a single video won't work here."
-                        : $"Enter an address on {site}, such as {SocialSites.All.First(s => s.Name == site).Hosts[0]}/mybakery.");
+                    ModelState.AddModelError($"Input.{site}", SocialSites.Error(site));
                 }
             }
+            var publicPhone = PublicPhoneNumber.Clean(Input.PublicPhone);
+            if (publicPhone == null && !string.IsNullOrWhiteSpace(Input.PublicPhone))
+                ModelState.AddModelError("Input.PublicPhone", PublicPhoneNumber.Error);
 
             if (!ModelState.IsValid)
             {
@@ -214,6 +219,11 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             if (Input.WebsiteUrl != user.WebsiteUrl)
             {
                 user.WebsiteUrl = Input.WebsiteUrl;
+                updated = true;
+            }
+            if (publicPhone != user.PublicPhone)
+            {
+                user.PublicPhone = publicPhone;
                 updated = true;
             }
             var city = Input.City?.Trim();

@@ -101,6 +101,10 @@ public class ShareSmallBizUser : IdentityUser, IUserConfirmation<ShareSmallBizUs
     public virtual ICollection<Post> Posts { get; set; }
     public string? WebsiteUrl { get; set; }
 
+    /// <summary>Shown to anyone who can see the profile. PhoneNumber is the private one. See <see cref="PublicPhoneNumber"/>.</summary>
+    [MaxLength(20)]
+    public string? PublicPhone { get; set; }
+
     [MaxLength(100)]
     public string? City { get; set; } = BusinessTypes.DefaultCity;
 

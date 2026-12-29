@@ -232,12 +232,17 @@ public class UserRolesController(
     }
 
     /// <summary>Fills in what the edit page shows beside the form.</summary>
-    private async Task<UserModel> AddAccountDetailsAsync(UserModel model, ShareSmallBizUser user)
+    private async Task<UserModel> AddAccountDetailsAsync(
+        UserModel model, ShareSmallBizUser user, Dictionary<string, string?>? social = null)
     {
         model.Roles = await GetUserRoles(user);
         model.IsLockedOut = await _userManager.IsLockedOutAsync(user);
         model.IsEmailConfirmed = user.EmailConfirmed;
         model.LastModified = user.LastModified;
+        await _context.Entry(user).Collection(u => u.SocialLinks).LoadAsync();
+        ViewData["Social"] = SocialSites.All.ToDictionary(site => site.Name, site =>
+            social != null && social.TryGetValue(site.Name, out var typed) ? typed
+                : user.SocialLinks.FirstOrDefault(l => l.Platform == site.Name)?.Url);
         model.PostCount = await _context.Posts.CountAsync(p => p.AuthorId == user.Id);
         model.LikeCount = await _context.PostLikes.CountAsync(l => l.UserId == user.Id);
         model.Posts = await _context.Posts.Where(p => p.AuthorId == user.Id)
@@ -251,9 +256,10 @@ public class UserRolesController(
     /// Handles POST requests for editing user information
     /// </summary>
     /// <param name="model">User model containing updated information</param>
+    /// <param name="social">Addresses typed for each social site, by site name</param>
     /// <returns>Redirect to Index on success, or the edit view with errors</returns>
     [HttpPost]
-    public async Task<IActionResult> Edit(UserModel model)
+    public async Task<IActionResult> Edit(UserModel model, Dictionary<string, string?>? social = null)
     {
         _logger.LogInformation("Edit POST method called for user ID: {UserId}", model?.Id ?? "null");
 
@@ -276,7 +282,26 @@ public class UserRolesController(
 
             // The form shows its own message for these; other fields may be blank.
             if (string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrWhiteSpace(model.UserName))
-                return View(await AddAccountDetailsAsync(model, user));
+                return View(await AddAccountDetailsAsync(model, user, social));
+
+            // Only addresses being changed are checked, so an old bad one doesn't stop other edits
+            await _context.Entry(user).Collection(u => u.SocialLinks).LoadAsync();
+            var changedLinks = SocialSites.All
+                .Where(site => social?.ContainsKey(site.Name) == true)
+                .Select(site => (site.Name, Text: social![site.Name]?.Trim() ?? string.Empty))
+                .Where(link => link.Text != (user.SocialLinks.FirstOrDefault(l => l.Platform == link.Name)?.Url ?? string.Empty))
+                .ToList();
+            var badLinks = changedLinks.Where(link => link.Text.Length > 0 && SocialSites.Clean(link.Name, link.Text) == null).ToList();
+            var publicPhone = PublicPhoneNumber.Clean(model.PublicPhone);
+            var badPhone = publicPhone == null && !string.IsNullOrWhiteSpace(model.PublicPhone);
+            if (badLinks.Count > 0 || badPhone)
+            {
+                foreach (var link in badLinks)
+                    ModelState.AddModelError($"social[{link.Name}]", SocialSites.Error(link.Name));
+                if (badPhone)
+                    ModelState.AddModelError(nameof(model.PublicPhone), PublicPhoneNumber.Error);
+                return View(await AddAccountDetailsAsync(model, user, social));
+            }
 
             _logger.LogInformation("Processing edit for user {UserName} ({Email})", user.UserName, user.Email);
 
@@ -347,6 +372,18 @@ public class UserRolesController(
                 needsUpdate = true;
             }
 
+            if (user.PublicPhone != publicPhone)
+            {
+                user.PublicPhone = publicPhone;
+                needsUpdate = true;
+            }
+
+            foreach (var link in changedLinks)
+            {
+                _userManager.SetSocialLink(user, link.Name, SocialSites.Clean(link.Name, link.Text));
+                needsUpdate = true;
+            }
+
             // Update user if changes were made
             if (needsUpdate)
             {
@@ -365,7 +402,7 @@ public class UserRolesController(
                             ModelState.AddModelError(string.Empty, error.Description);
                         }
 
-                        return View(await AddAccountDetailsAsync(model, user));
+                        return View(await AddAccountDetailsAsync(model, user, social));
                     }
 
                     _logger.LogInformation("User {UserId} updated successfully", model.Id);
@@ -376,7 +413,7 @@ public class UserRolesController(
                     _logger.LogError(updateEx, "Error calling UpdateAsync for user {UserId}", model.Id);
                     ModelState.AddModelError(string.Empty, "An error occurred while saving changes: " + updateEx.Message);
 
-                    return View(await AddAccountDetailsAsync(model, user));
+                    return View(await AddAccountDetailsAsync(model, user, social));
                 }
             }
             else

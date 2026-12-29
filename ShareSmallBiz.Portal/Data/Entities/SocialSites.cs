@@ -13,6 +13,11 @@ public static class SocialSites
         new("Instagram", "bi-instagram", ["instagram.com"]),
     ];
 
+    /// <summary>What to tell someone whose address <see cref="Clean"/> does not accept.</summary>
+    public static string Error(string siteName) => siteName == "YouTube"
+        ? "Enter the channel's address, such as youtube.com/@mybakery. A link to a single video won't work here."
+        : $"Enter an address on {siteName}, such as {All.First(s => s.Name == siteName).Hosts[0]}/mybakery.";
+
     /// <summary>
     /// Returns a safe https address on the named site, or null when the text is not one.
     /// YouTube must be a channel, not a video. YouTube and Instagram also accept a name such as @mybakery.

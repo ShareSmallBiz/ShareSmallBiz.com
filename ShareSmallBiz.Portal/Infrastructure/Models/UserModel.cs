@@ -38,6 +38,7 @@ public class ProfileModel : UserModel
         DisplayName = author.DisplayName;
         WebsiteUrl = author.WebsiteUrl ?? string.Empty;
         City = author.City;
+        PublicPhone = author.PublicPhone;
         BusinessType = author.BusinessType;
         FirstName = author.FirstName;
         LastName = author.LastName;
@@ -192,6 +193,10 @@ public class UserModel
     /// Gets or sets the user's website URL.
     /// </summary>
     public string WebsiteUrl { get; set; } = string.Empty;
+    /// <summary>The phone number the member chose to show, or null.</summary>
+    [JsonIgnore]
+    [Display(Name = "Public phone number")]
+    public string? PublicPhone { get; set; }
     /// <summary>
     /// Gets or sets the city the business is in.
     /// </summary>
@@ -387,6 +392,7 @@ public class UserModel
         DisplayName = author.DisplayName;
         WebsiteUrl = author.WebsiteUrl ?? string.Empty;
         City = author.City;
+        PublicPhone = author.PublicPhone;
         BusinessType = author.BusinessType;
         FirstName = author.FirstName;
         LastName = author.LastName;

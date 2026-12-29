@@ -788,6 +788,10 @@ namespace ShareSmallBiz.Portal.Migrations
                     b.Property<int>("ProfileVisibility")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PublicPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("TEXT");
 

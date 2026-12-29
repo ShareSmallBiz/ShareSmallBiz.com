@@ -92,6 +92,27 @@
                         </div>
 
                         <div class="mb-3">
+                            <label asp-for="PublicPhone" class="form-label"></label>
+                            <input asp-for="PublicPhone" class="form-control" type="tel" placeholder="(316) 555-0100" />
+                            <span asp-validation-for="PublicPhone" class="text-danger"></span>
+                            <div class="form-text">Adds a Call button to the profile and directory listing. Only use a number the member wants shown.</div>
+                        </div>
+
+                        <fieldset class="mb-3">
+                            <legend class="form-label fs-6">Social links</legend>
+                            <div class="row g-3">
+                                @foreach (var (site, url) in (Dictionary<string, string?>)ViewData["Social"]!)
+                                {
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="social-@site">@(site == "YouTube" ? "YouTube channel" : site)</label>
+                                        <input id="social-@site" name="social[@site]" value="@url" class="form-control" />
+                                        @Html.ValidationMessage($"social[{site}]", new { @class = "text-danger" })
+                                    </div>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <div class="mb-3">
                             <label asp-for="City" class="form-label"></label>
                             <input asp-for="City" class="form-control" autocomplete="address-level2" />
                             <span asp-validation-for="City" class="text-danger"></span>

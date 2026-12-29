@@ -57,9 +57,13 @@
                     <p class="mb-0 flex-grow-1 text-break">@(user.Bio.Length > 160 ? user.Bio[..160].TrimEnd() + "…" : user.Bio)</p>
                 }
                 @{ var youTube = user.SocialLinks.FirstOrDefault(l => l.Site.Name == "YouTube").Url; }
-                @if (user.WebsiteLink != null || youTube != null)
+                @if (user.PublicPhone != null || user.WebsiteLink != null || youTube != null)
                 {
                     <div class="d-flex flex-wrap gap-3">
+                        @if (ShareSmallBiz.Portal.Data.Entities.PublicPhoneNumber.Link(user.PublicPhone) is { } call)
+                        {
+                            <a class="tile-link fw-bold" href="@call" aria-label="Call @name at @user.PublicPhone"><i class="bi bi-telephone-fill me-1" aria-hidden="true"></i>@user.PublicPhone</a>
+                        }
                         @if (user.WebsiteLink is { } website)
                         {
                             <a class="tile-link fw-bold" href="@website" target="_blank" rel="noopener nofollow ugc" aria-label="Visit the website of @name">Visit website</a>

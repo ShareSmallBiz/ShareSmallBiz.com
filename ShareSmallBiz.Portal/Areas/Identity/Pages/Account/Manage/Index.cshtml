@@ -78,6 +78,13 @@
                 </div>
 
                 <div class="mb-3">
+                    <label asp-for="Input.PublicPhone" class="form-label"></label>
+                    <input asp-for="Input.PublicPhone" class="form-control" type="tel" placeholder="(316) 555-0100" aria-describedby="public-phone-help" />
+                    <div id="public-phone-help" class="form-text">Optional. Adds a Call button that anyone who can see your profile can use. The phone number above stays private.</div>
+                    <span asp-validation-for="Input.PublicPhone" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
                     <label asp-for="Input.City" class="form-label"></label>
                     <input asp-for="Input.City" class="form-control" autocomplete="address-level2" />
                     <span asp-validation-for="Input.City" class="text-danger"></span>
