@@ -38,19 +38,19 @@
                     @if (Model?.Creator?.ProfilePictureUrl != null)
                     {
                         <img class="rounded-circle me-2" style="width: 40px; height: 40px; object-fit: cover;"
-                             src="@Model?.Creator?.ProfilePictureUrl" alt="@Model.Creator.UserName's profile" />
+                             src="@Model?.Creator?.ProfilePictureUrl" alt="@Model.Creator.PublicName's profile" />
                     }
                     else
                     {
                         <i class="bi bi-person-circle fs-4 me-2"></i>
                     }
                     <span itemprop="author" itemscope itemtype="http://schema.org/Person">
-                        <meta itemprop="name" content="@(Model?.Creator?.UserName ?? "Unknown Creator")" />
+                        <meta itemprop="name" content="@(Model?.Creator?.PublicName ?? "Unknown Creator")" />
                         <strong>
                             @if (!string.IsNullOrEmpty(Model?.Creator?.UserName))
                             {
-                                <a href="/profiles/@Model.Creator.UserName" class="text-decoration-none" itemprop="url">
-                                    @(Model.Creator.UserName)
+                                <a href="@Model.Creator.PublicProfilePath" class="text-decoration-none" itemprop="url">
+                                    @(Model.Creator.PublicName)
                                 </a>
                             }
                             else

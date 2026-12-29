@@ -52,6 +52,17 @@ public static class UserPrivacyJsonModifier
                 property.ShouldSerialize = (owner, _) =>
                     CanViewPrivate(httpContextAccessor.HttpContext?.User, (UserModel)owner);
             }
+            else if (clrName is nameof(UserModel.UserName) or nameof(UserModel.DisplayName) && property.Get is { } getName)
+            {
+                // Some accounts use their email address as their name.
+                property.Get = owner =>
+                {
+                    var name = getName(owner) as string;
+                    return name?.Contains('@') == true && !CanViewPrivate(httpContextAccessor.HttpContext?.User, (UserModel)owner)
+                        ? UserModel.HideEmail(name)
+                        : name;
+                };
+            }
         }
     };
 

@@ -12,7 +12,7 @@
                             @if (post?.Creator?.ProfilePictureUrl != null)
                             {
                                 <img class="rounded-circle me-2" width="32" height="32"
-                                     src="@post?.Creator?.ProfilePictureUrl" alt="@post.Creator.UserName">
+                                     src="@post?.Creator?.ProfilePictureUrl" alt="@post.Creator.PublicName">
                             }
                             else
                             {
@@ -22,7 +22,7 @@
                                 <strong>
                                     @if (!string.IsNullOrEmpty(post?.Creator?.UserName))
                                     {
-                                        <a href="/profiles/@post.Creator.UserName" class="text-decoration-none">@post.Creator.UserName</a>
+                                        <a href="@post.Creator.PublicProfilePath" class="text-decoration-none">@post.Creator.PublicName</a>
                                     }
                                     else
                                     {

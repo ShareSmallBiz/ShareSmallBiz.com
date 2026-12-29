@@ -95,12 +95,17 @@ public class ShareSmallBizUserManager(
     }
 
     /// <summary>
-    /// Gets the users an admin still has to review, newest first: email confirmed, no role yet, not locked.
+    /// Gets the users an admin still has to review, newest first: email confirmed, not locked, and without
+    /// the User (or Admin) role that posting needs.
     /// </summary>
     public async Task<List<ShareSmallBizUser>> GetUsersAwaitingApprovalAsync()
     {
+        var memberIds = context.UserRoles
+            .Where(ur => context.Roles.Any(r => r.Id == ur.RoleId && (r.Name == "User" || r.Name == "Admin")))
+            .Select(ur => ur.UserId);
+
         var users = await context.Users
-            .Where(u => u.EmailConfirmed && !context.UserRoles.Any(ur => ur.UserId == u.Id))
+            .Where(u => u.EmailConfirmed && !memberIds.Contains(u.Id))
             .OrderByDescending(u => u.LastModified)
             .AsNoTracking()
             .ToListAsync();

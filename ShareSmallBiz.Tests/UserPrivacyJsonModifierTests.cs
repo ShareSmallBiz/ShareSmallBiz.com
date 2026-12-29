@@ -50,6 +50,20 @@ public class UserPrivacyJsonModifierTests
     private static JsonElement Serialize<T>(T value, ClaimsPrincipal? principal) =>
         JsonDocument.Parse(JsonSerializer.Serialize(value, CreateOptions(principal))).RootElement;
 
+    [TestMethod]
+    public void EmailUsedAsName_IsHiddenFromOthers_ButNotFromOwner()
+    {
+        var user = CreateUser();
+        user.UserName = user.DisplayName = "owner@example.com";
+
+        var publicJson = Serialize(user, null);
+        Assert.AreEqual("Member", publicJson.GetProperty("userName").GetString());
+        Assert.IsFalse(publicJson.GetRawText().Contains("owner@example.com"));
+        Assert.AreEqual("owner@example.com", Serialize(user, Principal(OwnerId)).GetProperty("userName").GetString());
+        Assert.AreEqual("Member", user.PublicName);
+        Assert.AreEqual("/profiles", user.PublicProfilePath);
+    }
+
     private static void AssertPrivateHidden(JsonElement user)
     {
         foreach (var name in new[] { "email", "roles", "isLockedOut", "isEmailConfirmed", "lastLogin", "loginCount" })

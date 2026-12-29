@@ -38,12 +38,12 @@
                             <i class="bi bi-person-circle"></i>
                         }
                         <span itemprop="author" itemscope itemtype="http://schema.org/Person">
-                            <meta itemprop="name" content="@(Model?.Creator?.UserName ?? "Unknown Creator")" />
+                            <meta itemprop="name" content="@(Model?.Creator?.PublicName ?? "Unknown Creator")" />
                             <strong>
                                 @if (!string.IsNullOrEmpty(Model?.Creator?.UserName))
                                 {
-                                    <a href="/profiles/@Model.Creator.UserName" itemprop="url" class="text-white text-decoration-underline">
-                                        @(Model.Creator.UserName)
+                                    <a href="@Model.Creator.PublicProfilePath" itemprop="url" class="text-white text-decoration-underline">
+                                        @(Model.Creator.PublicName)
                                     </a>
                                 }
                                 else
@@ -71,12 +71,12 @@
                         <i class="bi bi-person-circle"></i>
                     }
                     <span itemprop="author" itemscope itemtype="http://schema.org/Person">
-                        <meta itemprop="name" content="@(Model?.Creator?.UserName ?? "Unknown Creator")" />
+                        <meta itemprop="name" content="@(Model?.Creator?.PublicName ?? "Unknown Creator")" />
                         <strong>
                             @if (!string.IsNullOrEmpty(Model?.Creator?.UserName))
                             {
-                                <a href="/profiles/@Model.Creator.UserName" itemprop="url" class="text-decoration-underline">
-                                    @(Model.Creator.UserName)
+                                <a href="@Model.Creator.PublicProfilePath" itemprop="url" class="text-decoration-underline">
+                                    @(Model.Creator.PublicName)
                                 </a>
                             }
                             else

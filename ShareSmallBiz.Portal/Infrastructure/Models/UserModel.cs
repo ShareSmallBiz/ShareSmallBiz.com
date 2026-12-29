@@ -131,6 +131,23 @@ public class UserModel
     /// </summary>
     public string DisplayName { get; set; } = string.Empty;
     /// <summary>
+    /// Name that is safe to show to anyone: some accounts use their email address as their username.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string PublicName =>
+        !IsEmailLike(UserName) ? UserName : HideEmail(DisplayName);
+    /// <summary>
+    /// Link to the public profile, or to the member list when the username is an email address.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string PublicProfilePath => IsEmailLike(UserName) ? "/profiles" : $"/profiles/{UserName}";
+    /// <summary>
+    /// Replaces a name that contains an email address with a neutral one.
+    /// </summary>
+    public static string HideEmail(string? name) =>
+        string.IsNullOrWhiteSpace(name) || IsEmailLike(name) ? "Member" : name;
+    private static bool IsEmailLike(string? name) => name?.Contains('@') == true;
+    /// <summary>
     /// Gets or sets the user's website URL.
     /// </summary>
     public string WebsiteUrl { get; set; } = string.Empty;

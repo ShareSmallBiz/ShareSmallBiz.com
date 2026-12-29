@@ -13,7 +13,7 @@ namespace ShareSmallBiz.Tests;
 public class UserApprovalTests
 {
     [TestMethod]
-    public async Task AwaitingApproval_ReturnsOnlyConfirmedUnlockedUsersWithoutARole_NewestFirst()
+    public async Task AwaitingApproval_ReturnsOnlyConfirmedUnlockedUsersWithoutPostingRole_NewestFirst()
     {
         // Real SQLite, because the in-memory provider accepts queries SQLite rejects.
         using var connection = new SqliteConnection("Data Source=:memory:");
@@ -35,6 +35,13 @@ public class UserApprovalTests
         var role = new IdentityRole("User") { NormalizedName = "USER" };
         context.Roles.Add(role);
         context.UserRoles.Add(new IdentityUserRole<string> { UserId = approved.Id, RoleId = role.Id });
+
+        // Business on its own does not allow posting, so this user still needs review.
+        var businessOnly = NewUser("businessOnly", 6);
+        var business = new IdentityRole("Business") { NormalizedName = "BUSINESS" };
+        context.Users.Add(businessOnly);
+        context.Roles.Add(business);
+        context.UserRoles.Add(new IdentityUserRole<string> { UserId = businessOnly.Id, RoleId = business.Id });
         await context.SaveChangesAsync();
 
         using var store = new UserStore<ShareSmallBizUser>(context);
@@ -45,7 +52,7 @@ public class UserApprovalTests
 
         var result = await manager.GetUsersAwaitingApprovalAsync();
 
-        CollectionAssert.AreEqual(new[] { "newer", "older" }, result.Select(u => u.Id).ToArray());
+        CollectionAssert.AreEqual(new[] { "businessOnly", "newer", "older" }, result.Select(u => u.Id).ToArray());
     }
 
     private static ShareSmallBizUser NewUser(string id, int day)

@@ -29,7 +29,7 @@
     @if (isPending)
     {
         <p>
-            These people confirmed their email but have no role, so they can't post.
+            These people confirmed their email but don't have the User role, so they can't post.
             <strong>Approve</strong> gives them the User role. For spam, lock or delete the account to remove it from this list.
         </p>
     }
@@ -237,7 +237,7 @@
                                 </td>
                                 <td>@user.LoginCount</td>
                                 <td>
-                                    @if (user.IsEmailConfirmed && !user.IsLockedOut && !user.Roles.Any())
+                                    @if (user.IsEmailConfirmed && !user.IsLockedOut && !user.Roles.Any(r => r is "User" or "Admin"))
                                     {
                                         <form asp-action="Approve" method="post" class="d-inline">
                                             <input type="hidden" name="userId" value="@user.Id">
