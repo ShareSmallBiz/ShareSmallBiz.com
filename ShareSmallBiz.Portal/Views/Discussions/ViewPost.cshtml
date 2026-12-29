@@ -2,11 +2,16 @@
 @using Microsoft.AspNetCore.Identity
 @using ShareSmallBiz.Portal.Data.Entities
 @using ShareSmallBiz.Portal.Infrastructure.Models
+@using ShareSmallBiz.Portal.Infrastructure.Utilities
 @inject SignInManager<ShareSmallBizUser> SignInManager
 @inject UserManager<ShareSmallBizUser> UserManager
 
 @{
     ViewData["Title"] = Model.Title;
+    ViewData["Description"] = ShareTags.Summary(Model.Description) ?? ShareTags.Summary(Model.Content);
+    ViewData["CanonicalUrl"] = $"{Context.Request.Scheme}://{Context.Request.Host}/discussions/{Model.Id}/{Model.Slug}";
+    ViewData["ShareImage"] = Model.Cover;
+    ViewData["Author"] = Model.Creator?.PublicName;
     var currentUserId = UserManager.GetUserId(User);
     var currentUserName = User.Identity.IsAuthenticated ? User.Identity.Name : "";
 }

@@ -1,11 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc.Controllers;
-using Microsoft.Extensions.Caching.Memory;
+﻿using Microsoft.Extensions.Caching.Memory;
 using ShareSmallBiz.Portal.Data;
 using ShareSmallBiz.Portal.Data.Enums;
 using ShareSmallBiz.Portal.Infrastructure.Services;
 using System;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace ShareSmallBiz.Portal.Infrastructure.Extensions;
@@ -15,7 +13,6 @@ public static class SitemapExtensions
     public static IEndpointRouteBuilder MapSitemap(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/sitemap.xml", async (
-            EndpointDataSource endpointDataSource,
             IHttpContextAccessor httpContextAccessor,
             IMemoryCache cache,
             ILogger<Program> logger,
@@ -41,8 +38,11 @@ public static class SitemapExtensions
 
             var urlElements = new List<XElement>();
 
-            // Add static routes - with improved filtering
-            urlElements.AddRange(GetStaticRoutes(endpointDataSource, baseUrl));
+            // The pages anyone can open. Most other routes need sign-in or are not pages.
+            urlElements.AddRange(new[] { "profiles", "discussions" }.Select(page => new XElement("url",
+                new XElement("loc", $"{baseUrl}/{page}"),
+                new XElement("changefreq", "daily"),
+                new XElement("priority", "0.8"))));
 
             // Add business user profiles
             await foreach (var profileUrl in GetBusinessProfileUrlsAsync(dbContext, baseUrl))
@@ -63,9 +63,14 @@ public static class SitemapExtensions
                     new XElement("priority", "1.0")));
             }
 
+            // Search engines ignore entries outside the sitemap namespace
+            XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
+            foreach (var element in urlElements.SelectMany(e => e.DescendantsAndSelf()))
+                element.Name = ns + element.Name.LocalName;
+
             var sitemap = new XDocument(
                 new XDeclaration("1.0", "utf-8", "yes"),
-                new XElement(XName.Get("urlset", "http://www.sitemaps.org/schemas/sitemap/0.9"), urlElements)
+                new XElement(ns + "urlset", urlElements)
             );
 
             sitemapXml = sitemap.ToString();
@@ -77,76 +82,6 @@ public static class SitemapExtensions
         });
 
         return endpoints;
-    }
-
-    private static IEnumerable<XElement> GetStaticRoutes(EndpointDataSource endpointDataSource, string baseUrl)
-    {
-        var endpointsList = endpointDataSource.Endpoints.OfType<RouteEndpoint>();
-
-        // Regular expression to detect routes with parameters
-        var paramRegex = new Regex(@"\{[^}]+\}");
-
-        // Get only valid static routes
-        var staticRoutes = endpointsList
-            .Where(e =>
-                !string.IsNullOrEmpty(e.RoutePattern.RawText) &&
-
-                // Exclude API routes
-                !e.RoutePattern.RawText.TrimStart('/').StartsWith("api", StringComparison.OrdinalIgnoreCase) &&
-
-                // Exclude Identity routes
-                !e.RoutePattern.RawText.TrimStart('/').StartsWith("Identity", StringComparison.OrdinalIgnoreCase) &&
-                !e.RoutePattern.RawText.Contains("/Account/", StringComparison.OrdinalIgnoreCase) &&
-                !e.RoutePattern.RawText.Contains("/Manage/", StringComparison.OrdinalIgnoreCase) &&
-
-                // Exclude sitemap.xml itself
-                e.RoutePattern.RawText.TrimStart('/') != "sitemap.xml" &&
-                !e.RoutePattern.RawText.Contains("error", StringComparison.CurrentCultureIgnoreCase) &&
-
-                // Exclude routes with parameters
-                !paramRegex.IsMatch(e.RoutePattern.RawText) &&
-
-                // Only include anonymous accessible endpoints
-                IsAnonymousAccessible(e))
-            .Select(e => e.RoutePattern.RawText.TrimStart('/'))
-            .Distinct();
-
-        return staticRoutes.Select(route => new XElement("url",
-            new XElement("loc", $"{baseUrl}/{route}"),
-            new XElement("changefreq", "weekly"),
-            new XElement("priority", "0.5")));
-    }
-
-    private static bool IsAnonymousAccessible(RouteEndpoint endpoint)
-    {
-        // Check if the endpoint has any authorization metadata
-        var authorizeData = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>();
-        if (authorizeData.Any())
-        {
-            // If any authorization requirements exist, it's not anonymous
-            return false;
-        }
-
-        // Check if this is a controller action
-        var controllerActionDescriptor = endpoint.Metadata.GetMetadata<ControllerActionDescriptor>();
-        if (controllerActionDescriptor != null)
-        {
-            // Check controller-level attributes
-            var controllerType = controllerActionDescriptor.ControllerTypeInfo;
-            if (controllerType.GetCustomAttributes<AuthorizeAttribute>(true).Any())
-            {
-                // If controller has [Authorize], check if action has [AllowAnonymous]
-                var controllerActionMethod = controllerActionDescriptor.MethodInfo;
-                return controllerActionMethod.GetCustomAttributes<AllowAnonymousAttribute>(true).Any();
-            }
-
-            // Check action-level attributes
-            var actionMethod = controllerActionDescriptor.MethodInfo;
-            return !actionMethod.GetCustomAttributes<AuthorizeAttribute>(true).Any();
-        }
-
-        // By default, assume it's accessible
-        return true;
     }
 
     private static async IAsyncEnumerable<XElement> GetBusinessProfileUrlsAsync(ShareSmallBizUserContext dbContext, string baseUrl)

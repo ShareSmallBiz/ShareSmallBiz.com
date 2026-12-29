@@ -39,6 +39,7 @@ public class ProfileModel : UserModel
         WebsiteUrl = author.WebsiteUrl ?? string.Empty;
         City = author.City;
         PublicPhone = author.PublicPhone;
+        MetaDescription = author.MetaDescription;
         BusinessType = author.BusinessType;
         FirstName = author.FirstName;
         LastName = author.LastName;
@@ -202,6 +203,9 @@ public class UserModel
     /// Gets or sets the user's website URL.
     /// </summary>
     public string WebsiteUrl { get; set; } = string.Empty;
+    /// <summary>What the member wants search results to say about them, or null.</summary>
+    [JsonIgnore]
+    public string? MetaDescription { get; set; }
     /// <summary>The phone number the member chose to show, or null.</summary>
     [JsonIgnore]
     [Display(Name = "Public phone number")]
@@ -402,6 +406,7 @@ public class UserModel
         WebsiteUrl = author.WebsiteUrl ?? string.Empty;
         City = author.City;
         PublicPhone = author.PublicPhone;
+        MetaDescription = author.MetaDescription;
         BusinessType = author.BusinessType;
         FirstName = author.FirstName;
         LastName = author.LastName;

@@ -67,8 +67,10 @@
 
     // Initialize meta tags with default values
     var Title = ViewData["Title"] as string ?? "ShareSmallBiz Page";
-    var Description = ViewData["Description"] as string ?? $"The ShareSmallBiz {Title} page.";
-    var Keywords = ViewData["Keywords"] as string ?? "ASP.NET, Web Development";
+    var Description = ViewData["Description"] as string ?? "ShareSmallBiz is a free community where small businesses get listed, swap advice and share each other's work.";
+    var siteUrl = $"{scheme}://{host}";
+    var pagePicture = ShareTags.Picture(ViewData["ShareImage"] as string, siteUrl);
+    var picture = pagePicture ?? $"{siteUrl}/img/share-card.png";
 
     // If menu items are available, try to find matching data
     if (menuItems != null && menuItems?.MenuItems != null)
@@ -95,7 +97,6 @@
     // ViewData overrides for Title and Description
     Title = ViewData["Title"] as string ?? Title;
     Description = ViewData["Description"] as string ?? Description;
-    Keywords = ViewData["Keywords"] as string ?? "ASP.NET, Web Development";
 }
 
 <!-- Google tag (gtag.js) -->
@@ -124,16 +125,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>@Title - ShareSmallBiz</title>
 <meta name="description" content="@Description" />
-<meta name="keywords" content="@Keywords" />
-<meta name="robots" content="index, follow" />
-<meta name="author" content="Jonathan Roper" />
+<meta name="robots" content="@(ViewData["NoIndex"] is true ? "noindex" : "index, follow")" />
+<meta name="author" content="@(ViewData["Author"] as string ?? "Jonathan Roper")" />
 <link rel="canonical" href="@canonicalUrl" />
 <meta property="og:title" content="@Title" />
 <meta property="og:description" content="@Description" />
-<meta property="og:image" content="https://ShareSmallBiz.com/ShareSmallBiz.jpg" />
+<meta property="og:image" content="@picture" />
 <meta property="og:url" content="@canonicalUrl" />
 <meta property="og:type" content="website" />
-<meta name="twitter:card" content="summary_large_image" />
+<meta property="og:site_name" content="ShareSmallBiz" />
+<meta name="twitter:card" content="@(pagePicture == null ? "summary_large_image" : ViewData["ShareCard"] as string ?? "summary_large_image")" />
 <meta name="twitter:title" content="@Title" />
 <meta name="twitter:description" content="@Description" />
-<meta name="twitter:image" content="https://ShareSmallBiz.com/ShareSmallBiz.jpg" />
+<meta name="twitter:image" content="@picture" />
