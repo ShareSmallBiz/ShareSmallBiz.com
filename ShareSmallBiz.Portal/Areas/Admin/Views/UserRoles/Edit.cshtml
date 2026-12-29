@@ -92,6 +92,19 @@
                         </div>
 
                         <div class="mb-3">
+                            <label asp-for="City" class="form-label"></label>
+                            <input asp-for="City" class="form-control" autocomplete="address-level2" />
+                            <span asp-validation-for="City" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="BusinessType" class="form-label"></label>
+                            <select asp-for="BusinessType" asp-items="new SelectList(ShareSmallBiz.Portal.Data.Entities.BusinessTypes.All)" class="form-select">
+                                <option value="">Choose a type</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
                             <label asp-for="Bio" class="form-label">Biography</label>
                             <textarea asp-for="Bio" class="form-control" rows="4"></textarea>
                             <span asp-validation-for="Bio" class="text-danger"></span>

@@ -37,6 +37,8 @@ public class ProfileModel : UserModel
         UserName = author.UserName ?? string.Empty;
         DisplayName = author.DisplayName;
         WebsiteUrl = author.WebsiteUrl ?? string.Empty;
+        City = author.City;
+        BusinessType = author.BusinessType;
         FirstName = author.FirstName;
         LastName = author.LastName;
         Bio = author.Bio ?? string.Empty; // Handle potential null
@@ -180,6 +182,21 @@ public class UserModel
     /// Gets or sets the user's website URL.
     /// </summary>
     public string WebsiteUrl { get; set; } = string.Empty;
+    /// <summary>
+    /// Gets or sets the city the business is in.
+    /// </summary>
+    [MaxLength(100)]
+    public string? City { get; set; }
+    /// <summary>
+    /// Gets or sets the kind of business, from <see cref="BusinessTypes.All"/>.
+    /// </summary>
+    [Display(Name = "Business type")]
+    public string? BusinessType { get; set; }
+    /// <summary>
+    /// Business type and city in one line, leaving out what is missing.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string TypeAndCity => string.Join(" · ", new[] { BusinessType, City }.Where(s => !string.IsNullOrWhiteSpace(s)));
     /// <summary>
     /// Gets or sets the user's first name.
     /// </summary>
@@ -327,6 +344,8 @@ public class UserModel
         UserName = author.UserName ?? string.Empty;
         DisplayName = author.DisplayName;
         WebsiteUrl = author.WebsiteUrl ?? string.Empty;
+        City = author.City;
+        BusinessType = author.BusinessType;
         FirstName = author.FirstName;
         LastName = author.LastName;
         Bio = author.Bio ?? string.Empty; // Handle potential null

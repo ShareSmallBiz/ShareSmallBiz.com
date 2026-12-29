@@ -76,6 +76,19 @@
                     <input asp-for="Input.WebsiteUrl" class="form-control" />
                     <span asp-validation-for="Input.WebsiteUrl" class="text-danger"></span>
                 </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.City" class="form-label"></label>
+                    <input asp-for="Input.City" class="form-control" autocomplete="address-level2" />
+                    <span asp-validation-for="Input.City" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.BusinessType" class="form-label"></label>
+                    <select asp-for="Input.BusinessType" asp-items="new SelectList(ShareSmallBiz.Portal.Data.Entities.BusinessTypes.All)" class="form-select">
+                        <option value="">Choose a type</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Right Column (Profile Picture) -->
@@ -96,7 +109,7 @@
                             {
                                 <img id="profilePicture" class="img-fluid rounded-circle shadow-sm"
                                     style="width: 180px; height: 180px; object-fit: cover;"
-                                    src="https://via.placeholder.com/180?text=Profile">
+                                    src="/img/ShareSmallBiz.svg" alt="">
                             }
                         </div>
 

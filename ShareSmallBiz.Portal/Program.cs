@@ -81,6 +81,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddMediaServices(builder.Configuration);
 
 var app = builder.Build();
+app.ApplyDatabaseUpdates();
 app.UseGlobalExceptionHandling();
 
 // ========================

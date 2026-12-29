@@ -97,6 +97,14 @@ public class ShareSmallBizUser : IdentityUser, IUserConfirmation<ShareSmallBizUs
     public virtual ICollection<PostCommentLike> LikedPostComments { get; set; }
     public virtual ICollection<Post> Posts { get; set; }
     public string? WebsiteUrl { get; set; }
+
+    [MaxLength(100)]
+    public string? City { get; set; } = BusinessTypes.DefaultCity;
+
+    /// <summary>One of <see cref="BusinessTypes.All"/>, or null when not chosen.</summary>
+    [MaxLength(50)]
+    public string? BusinessType { get; set; }
+
     public DateTime LastModified { get; set; } = DateTime.Now;
     public int FollowerCount { get; set; } = 0; // Denormalized follower count for performance
     public int FollowingCount { get; set; } = 0; // Denormalized following count for performance

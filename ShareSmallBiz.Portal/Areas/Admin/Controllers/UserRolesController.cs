@@ -198,6 +198,15 @@ public class UserRolesController(
                 needsUpdate = true;
             }
 
+            var city = model.City?.Trim();
+            var businessType = BusinessTypes.Clean(model.BusinessType);
+            if (user.City != city || user.BusinessType != businessType)
+            {
+                user.City = city;
+                user.BusinessType = businessType;
+                needsUpdate = true;
+            }
+
             // Update user if changes were made
             if (needsUpdate)
             {

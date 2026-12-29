@@ -244,7 +244,8 @@ input:focus-visible {
     flex-wrap: wrap;
     gap: 0.625rem;
 
-    a {
+    a,
+    button {
         display: inline-flex;
         align-items: center;
         min-height: 2.75rem;

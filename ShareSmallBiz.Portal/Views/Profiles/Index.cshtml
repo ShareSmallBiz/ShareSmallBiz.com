@@ -7,6 +7,10 @@
         .OrderByDescending(u => !string.IsNullOrWhiteSpace(u.Bio))
         .ThenBy(u => u.DisplayName, StringComparer.OrdinalIgnoreCase)
         .ToList();
+    // Only offer filters that find someone
+    var types = ShareSmallBiz.Portal.Data.Entities.BusinessTypes.All
+        .Where(t => members.Any(m => m.BusinessType == t))
+        .ToList();
 }
 
 <div class="py-3">
@@ -14,21 +18,34 @@
     <p class="hero-lead">Hire, partner with, or simply cheer on another member.</p>
 
     <div class="my-4" style="max-width: 35rem;">
-        <label for="businessSearch" class="form-label fw-bold">Search by name or service</label>
+        <label for="businessSearch" class="form-label fw-bold">Search by name, service or city</label>
         <input id="businessSearch" type="search" class="form-control" autocomplete="off">
     </div>
+    @if (types.Count > 0)
+    {
+        <div id="businessTypes" class="filter-pills mb-4" role="group" aria-label="Business type">
+            <button type="button" class="active" aria-pressed="true" data-type="">All</button>
+            @foreach (var type in types)
+            {
+                <button type="button" aria-pressed="false" data-type="@type">@type</button>
+            }
+        </div>
+    }
     <p id="businessCount" class="text-muted" role="status">@members.Count @(members.Count == 1 ? "business" : "businesses")</p>
 
     <div class="card-grid" id="businessList">
         @foreach (var user in members)
         {
             var name = UserModel.HideEmail(user.DisplayName);
-            <article class="tile">
+            <article class="tile" data-type="@user.BusinessType">
                 <div class="d-flex align-items-center gap-3">
                     <partial name="_Avatar" model="user" />
-                    <h2 class="tile-title">
-                        <a class="stretched-link" href="@Url.Action("ViewProfile", "Profiles", new { id = user.DisplayName })">@name</a>
-                    </h2>
+                    <div>
+                        <h2 class="tile-title">
+                            <a class="stretched-link" href="@Url.Action("ViewProfile", "Profiles", new { id = user.DisplayName })">@name</a>
+                        </h2>
+                        <div class="small text-muted">@user.TypeAndCity</div>
+                    </div>
                 </div>
                 @if (string.IsNullOrWhiteSpace(user.Bio))
                 {
@@ -63,15 +80,29 @@
         (function () {
             const cards = Array.from(document.querySelectorAll('#businessList .tile'));
             const count = document.getElementById('businessCount');
-            document.getElementById('businessSearch').addEventListener('input', function (e) {
-                const text = e.target.value.trim().toLowerCase();
+            const search = document.getElementById('businessSearch');
+            const pills = Array.from(document.querySelectorAll('#businessTypes button'));
+            let type = '';
+            function update() {
+                const text = search.value.trim().toLowerCase();
                 let shown = 0;
                 cards.forEach(function (card) {
-                    const match = card.textContent.toLowerCase().includes(text);
+                    const match = (!type || card.dataset.type === type) && card.textContent.toLowerCase().includes(text);
                     card.hidden = !match;
                     if (match) shown++;
                 });
                 count.textContent = shown === 0 ? 'No businesses match. Try another word.' : shown + (shown === 1 ? ' business' : ' businesses');
+            }
+            search.addEventListener('input', update);
+            pills.forEach(function (pill) {
+                pill.addEventListener('click', function () {
+                    type = pill.dataset.type;
+                    pills.forEach(function (p) {
+                        p.classList.toggle('active', p === pill);
+                        p.setAttribute('aria-pressed', p === pill);
+                    });
+                    update();
+                });
             });
         })();
     </script>

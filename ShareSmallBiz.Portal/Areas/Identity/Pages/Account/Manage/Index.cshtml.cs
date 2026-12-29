@@ -67,6 +67,13 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             [Display(Name = "Website")]
             public string WebsiteUrl { get; set; }
 
+            [MaxLength(100)]
+            [Display(Name = "City")]
+            public string City { get; set; }
+
+            [Display(Name = "Business type")]
+            public string BusinessType { get; set; }
+
             // Social Links
             [Display(Name = "LinkedIn")]
             public string LinkedIn { get; set; }
@@ -126,6 +133,8 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
                 Keywords = user.Keywords,
                 Bio = user.Bio,
                 WebsiteUrl = user.WebsiteUrl,
+                City = user.City,
+                BusinessType = user.BusinessType,
                 LinkedIn = user.SocialLinks.FirstOrDefault(s => s.Platform == "LinkedIn")?.Url,
                 Facebook = user.SocialLinks.FirstOrDefault(s => s.Platform == "Facebook")?.Url,
                 Instagram = user.SocialLinks.FirstOrDefault(s => s.Platform == "Instagram")?.Url
@@ -190,6 +199,18 @@ namespace ShareSmallBiz.Portal.Areas.Identity.Pages.Account.Manage
             if (Input.WebsiteUrl != user.WebsiteUrl)
             {
                 user.WebsiteUrl = Input.WebsiteUrl;
+                updated = true;
+            }
+            var city = Input.City?.Trim();
+            if (city != user.City)
+            {
+                user.City = city;
+                updated = true;
+            }
+            var businessType = BusinessTypes.Clean(Input.BusinessType);
+            if (businessType != user.BusinessType)
+            {
+                user.BusinessType = businessType;
                 updated = true;
             }
 
