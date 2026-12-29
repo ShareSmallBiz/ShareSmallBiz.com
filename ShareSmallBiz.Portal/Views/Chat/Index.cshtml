@@ -7,6 +7,14 @@
     var chatHubUrl = Configuration["Chat:HubUrl"] ?? string.Empty;
 }
 
+<style>
+    /* Only the messages scroll, so the message box stays in view however long the chat gets */
+    #chatModal .modal-body { overflow: hidden; }
+    #chatContainer, #chatConversation, #chatMessages { min-height: 0; }
+    #chatMessages .message-content { overflow-wrap: anywhere; }
+    #chatMessages .message-content > :last-child { margin-bottom: 0; }
+</style>
+
 <div class="container-fluid px-0">
     <!-- Hero Section -->
     <section class="bg-primary text-white text-center py-4 py-md-5">
@@ -174,6 +182,51 @@
             setConnectionStatus(message, alertClass);
         }
 
+        // Replies are written in Markdown. Remove its symbols so the copied text can go straight into a post or email.
+        function plainText(markdown) {
+            return markdown
+                .replace(/^```.*$\n?/gm, '')
+                .replace(/^#{1,6}\s+/gm, '')
+                .replace(/^(\s*)[*+-]\s+/gm, '$1- ')
+                .replace(/(\*\*|__)(?=\S)(.+?)\1/g, '$2')
+                .replace(/(^|[^\w*])\*(?=\S)([^*\n]+?)\*(?![\w*])/g, '$1$2')
+                .replace(/`([^`\n]+)`/g, '$1')
+                .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '$1 ($2)')
+                .replace(/[ \t]+$/gm, '')
+                .trim();
+        }
+
+        // Copy with formatting for email and documents, and as plain text for everything else
+        function copyReply(html, text) {
+            if (navigator.clipboard && window.ClipboardItem) {
+                return navigator.clipboard.write([new ClipboardItem({
+                    'text/html': new Blob([html], { type: 'text/html' }),
+                    'text/plain': new Blob([text], { type: 'text/plain' })
+                })]).catch(function() { return navigator.clipboard.writeText(text); });
+            }
+            return navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('No clipboard'));
+        }
+
+        // Give a finished reply its Copy button
+        function addCopyButton(element, markdown) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-sm btn-outline-primary mt-2';
+            function label(icon, text) {
+                button.innerHTML = '<i class="bi ' + icon + ' me-1" aria-hidden="true"></i><span role="status">' + text + '</span>';
+            }
+            label('bi-clipboard', 'Copy');
+            button.addEventListener('click', function() {
+                copyReply(element.innerHTML, plainText(markdown))
+                    .then(function() { label('bi-check-lg', 'Copied'); })
+                    .catch(function() { label('bi-exclamation-triangle', 'Couldn\'t copy. Select the text instead.'); })
+                    .finally(function() { setTimeout(function() { label('bi-clipboard', 'Copy'); }, 2500); });
+            });
+            element.after(button);
+            var chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
         // Append a new message to the chat
         function addNewMessage(content, user, isBot) {
             var sanitizedContent = sanitizeInput(content);
@@ -311,12 +364,20 @@
                 if (connection && connection.state === signalR.HubConnectionState.Connected) {
                     addNewMessage(message, userName, false);
                     setThinking(true);
+                    replyId = null;
+                    replyElement = null;
                     connection.invoke('SendMessage', userName, message, conversationId, chatVariantName)
                         .catch(function(err){
                             console.error(err);
                             addNotice('Your message didn\'t get a reply. Please try again.');
                         })
-                        .finally(function(){ setThinking(false); });
+                        .finally(function(){
+                            setThinking(false);
+                            if (replyElement) {
+                                addCopyButton(replyElement, replyText);
+                                replyElement = null;
+                            }
+                        });
                 } else {
                     setChatAvailability('Chat is not connected yet.', false, 'alert-warning');
                     return;
