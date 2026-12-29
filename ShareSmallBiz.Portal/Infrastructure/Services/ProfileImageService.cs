@@ -11,6 +11,20 @@ namespace ShareSmallBiz.Portal.Infrastructure.Services;
 public class ProfileImageService
 {
     private const int MainImageSize = 400;
+
+    /// <summary>Largest picture accepted, in bytes. Leaves room for the rest of a 10 MB form.</summary>
+    public const int MaxUploadBytes = 8 * 1024 * 1024;
+
+    /// <summary>A picture address that is safe to show: https, or a path on this site. Otherwise null.</summary>
+    public static string? CleanAddress(string? address)
+    {
+        address = address?.Trim();
+        if (string.IsNullOrEmpty(address))
+            return null;
+        if (address[0] == '/')
+            return address.Length > 1 && address[1] is not ('/' or '\\') ? address : null;
+        return Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? address : null;
+    }
     
     private readonly ILogger<ProfileImageService> _logger;
     private readonly IWebHostEnvironment _environment;

@@ -27,6 +27,18 @@ public class ProfileImageServiceTests
         return await service.ProcessProfileImageAsync(new FormFile(new MemoryStream(content), 0, content.Length, "file", "upload"), UserId);
     }
 
+    [TestMethod]
+    [DataRow(" https://example.com/logo.png ", "https://example.com/logo.png")]
+    [DataRow("/Media/41", "/Media/41")]
+    [DataRow("http://example.com/logo.png", null)]
+    [DataRow("//example.com/logo.png", null)]
+    [DataRow("/\\example.com/logo.png", null)]
+    [DataRow("javascript:alert(1)", null)]
+    [DataRow("example.com/logo.png", null)]
+    [DataRow("  ", null)]
+    public void CleanAddress_AllowsOnlySafePictures(string typed, string? expected) =>
+        Assert.AreEqual(expected, ProfileImageService.CleanAddress(typed));
+
     private SKBitmap Open(string url) => SKBitmap.Decode(Path.Combine(_webRoot, url.TrimStart('/')));
 
     private static byte[] Draw(int width, int height, SKEncodedImageFormat format, Action<SKCanvas> draw)

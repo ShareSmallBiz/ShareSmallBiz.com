@@ -139,20 +139,12 @@
                             <div class="border rounded p-3 bg-light">
                                 <div class="d-flex mb-3 align-items-center">
                                     <div class="me-3">
-                                        @if (Model.HasProfilePicture)
-                                        {
-                                            <img src="@Model.ProfilePicturePreview" class="img-thumbnail rounded-circle"
-                                                 style="width:100px; height:100px; object-fit:cover;" alt="Current Profile Picture" id="profilePreview" />
-                                        }
-                                        else
-                                        {
-                                            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center"
-                                                 style="width:100px; height:100px; font-size:32px;" id="profilePlaceholder">
-                                                @(Model.DisplayName?.Substring(0, 1))
-                                            </div>
-                                            <img src="" class="img-thumbnail rounded-circle d-none"
-                                                 style="width:100px; height:100px; object-fit:cover;" alt="Profile Preview" id="profilePreview" />
-                                        }
+                                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center @(Model.HasProfilePicture ? "d-none" : "")"
+                                             style="width:100px; height:100px; font-size:32px;" id="profilePlaceholder">
+                                            @(string.IsNullOrWhiteSpace(Model.DisplayName) ? "?" : Model.Initials)
+                                        </div>
+                                        <img src="@Model.ProfilePicturePreview" class="img-thumbnail rounded-circle @(Model.HasProfilePicture ? "" : "d-none")"
+                                             style="width:100px; height:100px; object-fit:cover;" alt="Profile picture" id="profilePreview" />
                                     </div>
                                     <div>
                                         <h6 class="mb-1">Profile Picture Options</h6>
@@ -178,7 +170,8 @@
                                     </div>
                                     <div class="ms-4 mb-3 collapse" id="uploadSection">
                                         <input asp-for="ProfilePictureFile" type="file" class="form-control" accept="image/*" />
-                                        <div class="form-text">Maximum size: 2MB. Will be optimized to 250x250px.</div>
+                                        <span asp-validation-for="ProfilePictureFile" class="text-danger"></span>
+                                        <div class="form-text">Up to 8 MB. The middle of the picture is cropped to a square.</div>
                                     </div>
 
                                     <div class="form-check mb-2">
@@ -190,7 +183,8 @@
                                     </div>
                                     <div class="ms-4 mb-3 collapse" id="urlSection">
                                         <input asp-for="ProfilePictureUrl" class="form-control" placeholder="https://example.com/image.jpg" />
-                                        <div class="form-text">Enter a direct URL to an image file.</div>
+                                        <span asp-validation-for="ProfilePictureUrl" class="text-danger"></span>
+                                        <div class="form-text">The direct address of an image, starting with https://.</div>
                                     </div>
 
                                     <div class="form-check">
@@ -351,51 +345,33 @@
 
     <script>
         $(document).ready(function() {
-            // Handle profile picture option selection
-            $('input[name="ProfilePictureOption"]').change(function() {
-                const selectedOption = $(this).val();
+            // Profile picture: show what the chosen option will save
+            const pictureFile = $("#ProfilePictureFile")[0];
+            const savedPicture = $("#profilePreview").attr('src');
 
-                // Hide all collapsible sections
-                $("#uploadSection, #urlSection").collapse('hide');
+            function showPicture(address) {
+                $("#profilePreview").attr('src', address || '').toggleClass('d-none', !address);
+                $("#profilePlaceholder").toggleClass('d-none', !!address);
+            }
 
-                // Show the relevant section based on selection
-                if (selectedOption === "upload") {
-                    $("#uploadSection").collapse('show');
-                } else if (selectedOption === "url") {
-                    $("#urlSection").collapse('show');
-                }
-            });
+            function updatePicture() {
+                const option = $('input[name="ProfilePictureOption"]:checked').val();
+                $("#uploadSection").toggleClass('show', option === "upload");
+                $("#urlSection").toggleClass('show', option === "url");
 
-            // Trigger change event to set initial state
-            $('input[name="ProfilePictureOption"]:checked').trigger('change');
+                const file = option === "upload" ? pictureFile.files[0] : null;
+                // The server refuses very large forms without saying why, so check first
+                pictureFile.setCustomValidity(file && file.size > 8 * 1024 * 1024 ? "The picture must be 8 MB or smaller." : "");
+                pictureFile.disabled = option !== "upload";
 
-            // Handle file selection preview
-            $("#ProfilePictureFile").change(function() {
-                if (this.files && this.files[0]) {
-                    const reader = new FileReader();
+                showPicture(file ? URL.createObjectURL(file)
+                    : option === "url" ? $("#ProfilePictureUrl").val()
+                    : option === "remove" ? "" : savedPicture);
+            }
 
-                    reader.onload = function(e) {
-                        $("#profilePreview").attr('src', e.target.result);
-                        $("#profilePreview").removeClass('d-none');
-                        $("#profilePlaceholder").addClass('d-none');
-                    }
-
-                    reader.readAsDataURL(this.files[0]);
-                }
-            });
-
-            // Handle URL input preview
-            $("#ProfilePictureUrl").on('input', function() {
-                const url = $(this).val();
-                if (url) {
-                    $("#profilePreview").attr('src', url);
-                    $("#profilePreview").removeClass('d-none');
-                    $("#profilePlaceholder").addClass('d-none');
-                } else {
-                    $("#profilePreview").addClass('d-none');
-                    $("#profilePlaceholder").removeClass('d-none');
-                }
-            });
+            $('input[name="ProfilePictureOption"], #ProfilePictureFile').change(updatePicture);
+            $("#ProfilePictureUrl").on('input', updatePicture);
+            updatePicture();
 
             // Auto-hide alerts after 5 seconds
             setTimeout(function() {

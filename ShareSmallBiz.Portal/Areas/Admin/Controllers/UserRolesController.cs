@@ -13,6 +13,7 @@ public class UserRolesController(
     RoleManager<IdentityRole> _roleManager,
     UserCleanupService _cleanup,
     ApprovalEmailService _approvalEmail,
+    ProfileImageService _profileImages,
     IWebHostEnvironment _webHostEnvironment,
     ILogger<UserRolesController> _logger) :
     AdminBaseController(_context, _userManager, _roleManager)
@@ -239,6 +240,8 @@ public class UserRolesController(
         model.IsLockedOut = await _userManager.IsLockedOutAsync(user);
         model.IsEmailConfirmed = user.EmailConfirmed;
         model.LastModified = user.LastModified;
+        model.HasProfilePicture = !string.IsNullOrEmpty(user.ProfilePictureUrl);
+        model.ProfilePicturePreview = user.ProfilePictureUrl;
         await _context.Entry(user).Collection(u => u.SocialLinks).LoadAsync();
         ViewData["Social"] = SocialSites.All.ToDictionary(site => site.Name, site =>
             social != null && social.TryGetValue(site.Name, out var typed) ? typed
@@ -251,6 +254,18 @@ public class UserRolesController(
             .ToListAsync();
         return model;
     }
+
+    /// <summary>What is wrong with the chosen profile picture, or null when it can be used.</summary>
+    private static (string Field, string Message)? CheckPicture(UserModel model) => model.ProfilePictureOption switch
+    {
+        "upload" when model.ProfilePictureFile is not { Length: > 0 } =>
+            (nameof(model.ProfilePictureFile), "Choose a picture to upload."),
+        "upload" when model.ProfilePictureFile.Length > ProfileImageService.MaxUploadBytes =>
+            (nameof(model.ProfilePictureFile), "The picture must be 8 MB or smaller."),
+        "url" when ProfileImageService.CleanAddress(model.ProfilePictureUrl) == null =>
+            (nameof(model.ProfilePictureUrl), "Enter the picture's full address, starting with https://."),
+        _ => null
+    };
 
     /// <summary>
     /// Handles POST requests for editing user information
@@ -294,13 +309,37 @@ public class UserRolesController(
             var badLinks = changedLinks.Where(link => link.Text.Length > 0 && SocialSites.Clean(link.Name, link.Text) == null).ToList();
             var publicPhone = PublicPhoneNumber.Clean(model.PublicPhone);
             var badPhone = publicPhone == null && !string.IsNullOrWhiteSpace(model.PublicPhone);
-            if (badLinks.Count > 0 || badPhone)
+            // A blank address is only a mistake when that option is chosen
+            ModelState.Remove(nameof(model.ProfilePictureUrl));
+            var pictureError = CheckPicture(model);
+            if (badLinks.Count > 0 || badPhone || pictureError != null)
             {
+                if (pictureError is { } problem)
+                    ModelState.AddModelError(problem.Field, problem.Message);
                 foreach (var link in badLinks)
                     ModelState.AddModelError($"social[{link.Name}]", SocialSites.Error(link.Name));
                 if (badPhone)
                     ModelState.AddModelError(nameof(model.PublicPhone), PublicPhoneNumber.Error);
                 return View(await AddAccountDetailsAsync(model, user, social));
+            }
+
+            var pictureUrl = user.ProfilePictureUrl;
+            switch (model.ProfilePictureOption)
+            {
+                case "upload":
+                    pictureUrl = (await _profileImages.ProcessProfileImageAsync(model.ProfilePictureFile!, user.Id)).MainImageUrl;
+                    if (string.IsNullOrEmpty(pictureUrl))
+                    {
+                        ModelState.AddModelError(nameof(model.ProfilePictureFile), "That file could not be used as a picture. Try a JPG or PNG.");
+                        return View(await AddAccountDetailsAsync(model, user, social));
+                    }
+                    break;
+                case "url":
+                    pictureUrl = ProfileImageService.CleanAddress(model.ProfilePictureUrl);
+                    break;
+                case "remove":
+                    pictureUrl = null;
+                    break;
             }
 
             _logger.LogInformation("Processing edit for user {UserName} ({Email})", user.UserName, user.Email);
@@ -375,6 +414,12 @@ public class UserRolesController(
             if (user.PublicPhone != publicPhone)
             {
                 user.PublicPhone = publicPhone;
+                needsUpdate = true;
+            }
+
+            if (user.ProfilePictureUrl != pictureUrl)
+            {
+                user.ProfilePictureUrl = pictureUrl;
                 needsUpdate = true;
             }
 
