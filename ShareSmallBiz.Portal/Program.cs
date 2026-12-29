@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Scalar.AspNetCore;
 using ShareSmallBiz.Portal.Areas.Media;
 using ShareSmallBiz.Portal.Infrastructure.Extensions;
@@ -93,6 +94,13 @@ app.UseGlobalExceptionHandling();
 // ========================
 // Middleware Configuration
 // ========================
+// Cloudflare handles HTTPS and says in X-Forwarded-Proto what the visitor used. Without this, links in emails start
+// with http://, and a certificate in IIS would cause endless redirects while Cloudflare still connects over HTTP.
+// Cloudflare is not on this machine, so the default "local proxies only" check is cleared. Only the scheme is accepted.
+var forwardedHeaders = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto };
+forwardedHeaders.KnownIPNetworks.Clear();
+forwardedHeaders.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeaders);
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();

@@ -13,7 +13,7 @@
 <head>
     @await Html.PartialAsync("Sections/Meta/_metatags")
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link href="/dist/css/ShareSmallBiz.min.css" rel="stylesheet" />
+    <link href="/dist/css/ShareSmallBiz.min.css" rel="stylesheet" asp-append-version="true" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     @await RenderSectionAsync("Styles", required: false)
     @await RenderSectionAsync("PageStyles", required: false)

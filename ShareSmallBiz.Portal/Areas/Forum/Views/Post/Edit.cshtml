@@ -6,7 +6,7 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="/dist/trumbowyg/ui/trumbowyg.min.css">
+    <link rel="stylesheet" href="/dist/trumbowyg/ui/trumbowyg.min.css" asp-append-version="true">
     <style>
         /* Ensure enough space at the bottom to avoid hidden fields */
         .form-container {
@@ -312,7 +312,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="/dist/trumbowyg/trumbowyg.min.js"></script>
+    <script src="/dist/trumbowyg/trumbowyg.min.js" asp-append-version="true"></script>
     <script>
            $(document).ready(function () {
                // Initialize Trumbowyg with Restrictions
