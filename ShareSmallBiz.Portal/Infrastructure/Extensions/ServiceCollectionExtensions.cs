@@ -3,8 +3,8 @@ using Microsoft.Extensions.Caching.Memory;
 using ShareSmallBiz.Portal.Data;
 using ShareSmallBiz.Portal.Infrastructure.Middleware;
 using ShareSmallBiz.Portal.Infrastructure.Services;
+using WebSpark.HttpClientUtility;
 using WebSpark.HttpClientUtility.MemoryCache;
-using WebSpark.HttpClientUtility.RequestResult;
 
 namespace ShareSmallBiz.Portal.Infrastructure.Extensions;
 
@@ -25,31 +25,12 @@ public static class ServiceCollectionExtensions
         })
         .AddHttpMessageHandler<RequestIdHandler>();
 
-        // Register the HTTP Send Service using the Decorator Pattern.
-        services.AddSingleton(serviceProvider =>
+        // Reads its retry and circuit breaker settings from HttpRequestResultPollyOptions
+        services.AddHttpClientUtility(options =>
         {
-            IHttpRequestResultService baseService = new HttpRequestResultService(
-                serviceProvider.GetRequiredService<ILogger<HttpRequestResultService>>(),
-                serviceProvider.GetRequiredService<IConfiguration>(),
-                serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient("HttpClientDecorator"));
-
-            var retryOptions = configuration.GetSection("HttpRequestResultPollyOptions").Get<HttpRequestResultPollyOptions>();
-
-            IHttpRequestResultService pollyService = new HttpRequestResultServicePolly(
-                serviceProvider.GetRequiredService<ILogger<HttpRequestResultServicePolly>>(),
-                baseService,
-                retryOptions);
-
-            IHttpRequestResultService telemetryService = new HttpRequestResultServiceTelemetry(
-                serviceProvider.GetRequiredService<ILogger<HttpRequestResultServiceTelemetry>>(),
-                pollyService);
-
-            IHttpRequestResultService cacheService = new HttpRequestResultServiceCache(
-                telemetryService,
-                serviceProvider.GetRequiredService<ILogger<HttpRequestResultServiceCache>>(),
-                serviceProvider.GetRequiredService<IMemoryCache>());
-
-            return cacheService;
+            options.EnableResilience = true;
+            options.EnableCaching = true;
+            options.UseNewtonsoftJson = true;
         });
 
         return services;

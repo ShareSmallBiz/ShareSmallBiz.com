@@ -48,6 +48,6 @@
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
 		<PackageReference Include="SkiaSharp" Version="4.159.0" />
 		<PackageReference Include="System.Drawing.Common" Version="11.0.1" />
-		<PackageReference Include="WebSpark.HttpClientUtility" Version="2.5.1" />
+		<PackageReference Include="WebSpark.HttpClientUtility" Version="5.6.0" />
 	</ItemGroup>
 </Project>
