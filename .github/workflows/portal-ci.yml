@@ -1,0 +1,44 @@
+name: Portal CI
+
+on:
+  pull_request:
+    paths: &portal-paths
+      - "ShareSmallBiz.Portal/**"
+      - "ShareSmallBiz.Tests/**"
+      - "ShareSmallBiz.sln"
+      - "nuget.config"
+      - ".github/workflows/portal-ci.yml"
+  push:
+    branches: [main]
+    paths: *portal-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    # The site runs on Windows and IIS, so it is built and tested there too
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ShareSmallBiz.Portal/package-lock.json
+
+      - name: Install locked npm packages
+        working-directory: ShareSmallBiz.Portal
+        run: npm ci
+
+      - name: Build (also compiles the CSS and JavaScript)
+        run: dotnet build ShareSmallBiz.sln -c Release
+
+      - name: Test
+        run: dotnet test ShareSmallBiz.sln --no-build -c Release
