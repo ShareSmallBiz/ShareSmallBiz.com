@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ApiTestSpark" Version="2.1.0" />
+    <PackageReference Include="ApiTestSpark" Version="5.6.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <!-- Pinned only for GHSA-jhxf-6qff-p2jg: JwtBearer brings in a vulnerable version transitively. Remove once it no longer does. -->
