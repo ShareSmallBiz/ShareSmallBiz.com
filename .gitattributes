@@ -61,3 +61,9 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# Generated API contract: keep LF so the build output matches the checkout on every OS
+openapi/*.json text eol=lf
+
+# Line breaks in API source strings end up in the generated contract, so keep LF here as well
+src/**/*.cs text eol=lf
