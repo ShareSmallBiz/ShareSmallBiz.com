@@ -188,6 +188,7 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="/dist/trumbowyg/trumbowyg.min.js" asp-append-version="true"></script>
+    <script src="/js/cover-credit.js" asp-append-version="true"></script>
     <script>
         $(document).ready(function () {
             // Initialize Trumbowyg with Restrictions
@@ -274,13 +275,16 @@
                 $('#coverUrl').val(imageUrl);
                 $('#coverPreview').attr('src', imageUrl).show();
                 $('#unsplashModal').modal('hide');
-                // Append attribution to content
-                let attributionText = `<p style="font-size: 12px; text-align: right;">
-                    <em>Photo by <a href="${profileLink}" target="_blank">${photographer}</a> on <a href="https://unsplash.com" target="_blank">Unsplash</a></em>
-                </p>`;
-                let currentContent = $('#contentEditor').trumbowyg('html');
-                $('#contentEditor').trumbowyg('html', currentContent + attributionText);
+                setCoverCredit({ name: photographer, profile: profileLink });
             });
+
+            // Show the credit for the current cover only
+            function setCoverCredit(credit) {
+                const editor = $('#contentEditor');
+                editor.trumbowyg('html', coverCredit.replaceCoverCredit(editor.trumbowyg('html'), credit));
+            }
+
+            $('#coverUrl').change(() => setCoverCredit(null));
 
             // Auto-preview when pasting an image URL
             $('#coverUrl').on('input', function () {

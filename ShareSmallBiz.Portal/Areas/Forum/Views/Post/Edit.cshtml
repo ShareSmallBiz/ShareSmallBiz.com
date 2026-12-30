@@ -317,6 +317,7 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="/dist/trumbowyg/trumbowyg.min.js" asp-append-version="true"></script>
+    <script src="/js/cover-credit.js" asp-append-version="true"></script>
     <script>
            $(document).ready(function () {
                // Initialize Trumbowyg with Restrictions
@@ -354,7 +355,14 @@
                    }, 10);
                });
 
+               // Show the credit for the current cover only
+               function setCoverCredit(credit) {
+                   const editor = $('#contentEditor');
+                   editor.trumbowyg('html', coverCredit.replaceCoverCredit(editor.trumbowyg('html'), credit));
+               }
+
                $('#coverUrl').change(function () {
+                   setCoverCredit(null);
                    const url = $(this).val();
                    if (url) {
                        $('#coverPreview').attr('src', url).show();
@@ -422,14 +430,7 @@
                        $('#coverUrl').val(selectedUnsplashImage.url);
                        $('#coverPreview').attr('src', selectedUnsplashImage.url).show();
 
-                       // Add attribution if not already present in the content
-                       const attributionText = `<p style="font-size: 12px; text-align: right;"><em>Photo by <a href="${selectedUnsplashImage.profile}" target="_blank">${selectedUnsplashImage.attribution}</a> on <a href="https://unsplash.com" target="_blank">Unsplash</a></em></p>`;
-
-                       let content = $('#contentEditor').trumbowyg('html');
-                       // Check if the attribution is already there
-                       if (!content.includes(selectedUnsplashImage.attribution) || !content.includes('Unsplash')) {
-                           $('#contentEditor').trumbowyg('html', content + attributionText);
-                       }
+                       setCoverCredit({ name: selectedUnsplashImage.attribution, profile: selectedUnsplashImage.profile });
 
                        $('#unsplashModal').modal('hide');
                    }
@@ -549,7 +550,9 @@
                });
 
                $('#useAsCover').click(function() {
-                   $('#coverUrl').val(`/Media/${$('.media-card.selected-media').data('media').id}`).trigger('change');
+                   const media = $('.media-card.selected-media').data('media');
+                   $('#coverUrl').val(`/Media/${media.id}`).trigger('change');
+                   setCoverCredit(coverCredit.creditForMedia(media));
                    $('#mediaLibraryModal').modal('hide');
                });
 

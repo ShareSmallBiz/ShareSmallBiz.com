@@ -11,6 +11,7 @@
         "ef:migration:check": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/check-ef-migration-authoring.ps1",
         "start": "npm run build && node scripts/start.js",
         "start:debug": "npm run build && node scripts/start-debug.js",
+        "test": "node --test tests/*.test.js",
         "security:audit": "npm audit --audit-level=high || exit 0",
         "security:audit:fix": "npm audit fix || exit 0",
         "deps:check": "npx npm-check-updates"

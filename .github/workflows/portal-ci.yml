@@ -37,6 +37,10 @@ jobs:
         working-directory: ShareSmallBiz.Portal
         run: npm ci
 
+      - name: Test the page scripts
+        working-directory: ShareSmallBiz.Portal
+        run: npm test
+
       - name: Build (also compiles the CSS and JavaScript)
         run: dotnet build ShareSmallBiz.sln -c Release
 
