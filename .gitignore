@@ -357,3 +357,9 @@ MigrationBackup/
 
 # Local runtime data for the C:\NUGET workspace
 /.local/
+
+# Local runtime data for the API (dev and test databases, saved emails)
+src/**/*.db
+src/**/*.db-shm
+src/**/*.db-wal
+src/**/dev-mail/
