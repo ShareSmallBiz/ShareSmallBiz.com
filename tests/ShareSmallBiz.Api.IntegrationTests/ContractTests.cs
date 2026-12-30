@@ -102,9 +102,9 @@ public sealed class ContractTests
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "global.json")))
+            if (File.Exists(Path.Combine(dir.FullName, "ShareSmallBiz.sln")))
                 return dir.FullName;
         }
-        throw new InvalidOperationException("Repository root (global.json) not found.");
+        throw new InvalidOperationException("Repository root (ShareSmallBiz.sln) not found.");
     }
 }
