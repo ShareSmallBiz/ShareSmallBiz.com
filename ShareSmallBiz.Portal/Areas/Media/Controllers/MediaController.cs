@@ -97,9 +97,16 @@ public class MediaController : Controller
             // Return the file with the appropriate content type
             return File(stream, contentType);
         }
+        catch (FileNotFoundException ex)
+        {
+            _logger.LogError(ex, "The file of media {MediaId} is missing", id);
+            Response.Headers.CacheControl = "no-store"; // Only pictures are kept for a day
+            return NotFound();
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error retrieving media with ID {MediaId}", id);
+            Response.Headers.CacheControl = "no-store";
             return StatusCode(500, "Error retrieving media");
         }
     }
@@ -157,9 +164,16 @@ public class MediaController : Controller
             var stream = await _mediaFactoryService.GetThumbnailStreamAsync(media, thumbnailSize, thumbnailSize);
             return File(stream, "image/jpeg");
         }
+        catch (FileNotFoundException ex)
+        {
+            _logger.LogError(ex, "The file of media {MediaId} is missing", id);
+            Response.Headers.CacheControl = "no-store"; // Only pictures are kept for a day
+            return NotFound();
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error retrieving thumbnail for media with ID {MediaId}", id);
+            Response.Headers.CacheControl = "no-store";
             return StatusCode(500, "Error retrieving thumbnail");
         }
     }

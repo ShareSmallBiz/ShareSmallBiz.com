@@ -42,6 +42,29 @@ public class StorageProviderService
     }
 
     /// <summary>
+    /// Finds the file of a locally stored item, or returns null when it is gone. The database keeps the full path from
+    /// the day of the upload. If the media folder has moved since, the file is found by its unique name instead.
+    /// </summary>
+    public string? FindLocalFile(string? storedPath)
+    {
+        if (string.IsNullOrWhiteSpace(storedPath))
+            return null;
+
+        if (File.Exists(storedPath))
+            return storedPath;
+
+        string fileName = storedPath[(storedPath.LastIndexOfAny(['\\', '/']) + 1)..];
+        if (fileName is "" or "." or "..")
+            return null;
+
+        return new[] { UploadPath, Path.Combine(_mediaRootPath, "uploads"), Path.Combine(_mediaRootPath, "profiles"), _mediaRootPath }
+            .Select(folder => Path.Combine(folder, fileName))
+            .FirstOrDefault(File.Exists);
+    }
+
+    private string UploadPath => _configuration["MediaStorage:UploadPath"] ?? Path.Combine(_mediaRootPath, "uploads");
+
+    /// <summary>
     /// Creates a thumbnail for an image
     /// </summary>
     public async Task<string> CreateThumbnailAsync(string imagePath, int width = 200, int height = 200)
@@ -113,9 +136,9 @@ public class StorageProviderService
         {
             case StorageProviderNames.LocalStorage:
                 // Delete the physical file
-                if (File.Exists(media.Url))
+                if (FindLocalFile(media.Url) is { } localFile)
                 {
-                    File.Delete(media.Url);
+                    File.Delete(localFile);
                 }
 
                 // Delete any thumbnails
@@ -301,7 +324,8 @@ public class StorageProviderService
         }
 
         // Create thumbnail if it doesn't exist
-        string thumbPath = await CreateThumbnailAsync(media.Url, width, height);
+        string imagePath = FindLocalFile(media.Url) ?? throw new FileNotFoundException("File not found", media.Url);
+        string thumbPath = await CreateThumbnailAsync(imagePath, width, height);
         if (string.IsNullOrEmpty(thumbPath) || !File.Exists(thumbPath))
         {
             // If thumbnail creation failed, return the original image
@@ -431,8 +455,7 @@ public class StorageProviderService
     private async Task<string> UploadToLocalStorageAsync(IFormFile file, string fileName)
     {
         // Get upload path from configuration
-        var uploadPath = _configuration["MediaStorage:UploadPath"]
-            ?? Path.Combine(_mediaRootPath, "uploads");
+        var uploadPath = UploadPath;
 
         // Ensure directory exists
         EnsureDirectoryExists(uploadPath);
@@ -451,12 +474,8 @@ public class StorageProviderService
 
     private async Task<Stream> GetLocalFileStreamAsync(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException("File not found", filePath);
-        }
-
-        return new FileStream(filePath, FileMode.Open, FileAccess.Read);
+        string localFile = FindLocalFile(filePath) ?? throw new FileNotFoundException("File not found", filePath);
+        return new FileStream(localFile, FileMode.Open, FileAccess.Read);
     }
 
     private ImageFormat GetImageFormat(string extension)
