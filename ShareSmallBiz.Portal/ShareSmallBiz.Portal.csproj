@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>
@@ -22,18 +22,19 @@
 		<Exec Command="npm run build" />
 	</Target>
 	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
-		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
-		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.16" />
-		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-		<PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
+		<!-- From .NET 11 this package also adds its own copies of the account pages to the build. The site has its own. -->
+		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="11.0.1" ExcludeAssets="contentFiles" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
@@ -43,10 +44,10 @@
 		<PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.26.0" />
 		<PackageReference Include="QRCoder" Version="1.10.0" />
 		<PackageReference Include="Scalar.AspNetCore" Version="2.21.0" />
-		<PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+		<PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
 		<PackageReference Include="SkiaSharp" Version="4.159.0" />
-		<PackageReference Include="System.Drawing.Common" Version="10.0.16" />
+		<PackageReference Include="System.Drawing.Common" Version="11.0.1" />
 		<PackageReference Include="WebSpark.HttpClientUtility" Version="2.5.1" />
 	</ItemGroup>
 </Project>

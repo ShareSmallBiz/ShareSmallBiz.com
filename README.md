@@ -10,7 +10,7 @@ their business, swap advice and share each other's work.
 
 | Folder | What it is |
 |---|---|
-| `ShareSmallBiz.Portal` | The website and its current API: ASP.NET Core on .NET 10, Bootstrap 5, SQLite |
+| `ShareSmallBiz.Portal` | The website and its current API: ASP.NET Core on .NET 11, Bootstrap 5, SQLite |
 | `ShareSmallBiz.Tests` | Tests for the website |
 | `src`, `tests`, `openapi` | A separate API being built to replace the website's API. Not deployed. See [src/README.md](src/README.md) |
 
@@ -18,7 +18,7 @@ Members get a public profile, discussions, an AI chat, and a maker for quotes, i
 
 ## Run the website
 
-You need the .NET 10 SDK and Node.js 24 (or another version allowed by `ShareSmallBiz.Portal/package.json`).
+You need the .NET 11 SDK and Node.js 24 (or another version allowed by `ShareSmallBiz.Portal/package.json`).
 
 ```powershell
 cd ShareSmallBiz.Portal

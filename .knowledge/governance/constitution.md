@@ -31,7 +31,7 @@ A community web application for small businesses.
 
 ## Technology
 
-- ASP.NET Core on .NET 10, with MVC, Razor Pages and Identity
+- ASP.NET Core on .NET 11, with MVC, Razor Pages and Identity
 - EF Core with SQLite
 - Bootstrap 5 and Node.js asset scripts
 

@@ -45,7 +45,7 @@
 The ShareSmallBiz REST API gives your React application full programmatic access to every feature on the platform. The MVC web app and this API share the same backend — you are not talking to a different service, only a different interface to the same data.
 
 **Technology stack**
-- ASP.NET Core 10 on .NET 10
+- ASP.NET Core 11 on .NET 11
 - SQLite via Entity Framework Core
 - JWT Bearer tokens for API authentication
 - Cookie-based sessions for the MVC web app (separate from the API)

@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.1.2",
   "info": {
     "title": "ShareSmallBiz API",
     "description": "The ShareSmallBiz API: accounts and member profiles for the ShareSmallBiz small-business community.\n\n## Getting started\n1. **Register**: `POST /api/v1/auth/register`. The response is always `202` and a confirmation email is sent.\n2. **Confirm your email**: the email links to the client's `/confirm-email?userId=…&token=…` page.\n   Send those two values to `POST /api/v1/auth/confirm-email`.\n   *Running locally?* Read the email with `GET /dev/mailbox/latest?to=<your email>`, which is available in Development only.\n3. **Sign in**: `POST /api/v1/auth/login` returns an `accessToken` (15 minutes) and a `refreshToken` (14 days).\n   Send `Authorization: Bearer <accessToken>` on secured calls; they are marked with a lock.\n4. **Stay signed in**: exchange the refresh token at `POST /api/v1/auth/refresh`. Each refresh token works **once**;\n   replaying a spent one ends the whole session.\n5. **Your profile**: `GET /api/v1/me`, then `PUT /api/v1/me/profile`. Others see it at `GET /api/v1/profiles/{userName}`.\n\n## Conventions\n- **Errors** are [RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`).\n  Validation failures carry an `errors` object keyed by field.\n- **Lists** return `{ items, page, pageSize, totalCount, totalPages }`. `page` starts at 1, and `pageSize` is at most 50.\n- **Enums** are strings, e.g. `\"Public\"`.\n- **Privacy:** only `GET /api/v1/me` returns your email and other private fields. No other response does.\n- **Rate limits:** auth endpoints allow 10 requests per minute per IP and return `429` beyond that.",
@@ -25,6 +25,9 @@
           "required": true
         },
         "responses": {
+          "202": {
+            "description": "Accepted"
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -44,9 +47,6 @@
                 }
               }
             }
-          },
-          "202": {
-            "description": "Accepted"
           }
         }
       }
@@ -70,6 +70,9 @@
           "required": true
         },
         "responses": {
+          "204": {
+            "description": "No Content"
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -89,9 +92,6 @@
                 }
               }
             }
-          },
-          "204": {
-            "description": "No Content"
           }
         }
       }
@@ -115,6 +115,9 @@
           "required": true
         },
         "responses": {
+          "202": {
+            "description": "Accepted"
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -134,9 +137,6 @@
                 }
               }
             }
-          },
-          "202": {
-            "description": "Accepted"
           }
         }
       }
@@ -160,32 +160,22 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthTokensResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -202,6 +192,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -232,26 +232,6 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -262,8 +242,28 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -294,6 +294,9 @@
           "required": true
         },
         "responses": {
+          "204": {
+            "description": "No Content"
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -313,9 +316,6 @@
                 }
               }
             }
-          },
-          "204": {
-            "description": "No Content"
           }
         }
       }
@@ -339,6 +339,9 @@
           "required": true
         },
         "responses": {
+          "202": {
+            "description": "Accepted"
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -358,9 +361,6 @@
                 }
               }
             }
-          },
-          "202": {
-            "description": "Accepted"
           }
         }
       }
@@ -384,6 +384,9 @@
           "required": true
         },
         "responses": {
+          "204": {
+            "description": "No Content"
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -403,9 +406,6 @@
                 }
               }
             }
-          },
-          "204": {
-            "description": "No Content"
           }
         }
       }
@@ -526,22 +526,22 @@
         "description": "Your own account, including private fields (email, real name, visibility). The only endpoint that returns them.",
         "operationId": "GetCurrentUser",
         "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -573,16 +573,6 @@
           "required": true
         },
         "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -599,6 +589,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1153,10 +1153,10 @@
       "name": "Account: Authentication"
     },
     {
-      "name": "Members: Profiles"
+      "name": "Account: Me"
     },
     {
-      "name": "Account: Me"
+      "name": "Members: Profiles"
     }
   ]
 }

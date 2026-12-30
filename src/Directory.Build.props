@@ -1,7 +1,7 @@
 <Project>
   <!-- Shared settings for the greenfield API projects (src/ and tests/). The legacy Portal is not affected. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

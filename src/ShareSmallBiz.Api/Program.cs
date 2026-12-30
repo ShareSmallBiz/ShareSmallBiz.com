@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ApiTestSpark;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using ShareSmallBiz.Api.Auth;
 using ShareSmallBiz.Api.Development;
@@ -18,6 +19,8 @@ builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.C
 builder.Services.AddValidation();
 builder.Services.AddOpenApi(options =>
 {
+    // .NET 11 writes OpenAPI 3.2 by default, which many client generators cannot read yet
+    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
     // The Development-only test harness is tooling, not API: keep it out of the contract in every environment
     options.ShouldInclude = description =>
         description.RelativePath?.StartsWith("api-test-spark", StringComparison.OrdinalIgnoreCase) != true;
